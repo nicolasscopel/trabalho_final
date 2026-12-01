@@ -8,18 +8,21 @@
 
 ```markdown
 ## Etapa [N] — [Nome da etapa]
-**Data:** AAAA-MM-DD
-**Harness / Modelo / Versão:** [ex.: OpenCode vX.Y / Modelo Z]
+**Data:** AAAA-MM-DD  
+**Hora inicial:** HH:MM (-03:00)  
+**Hora final:** HH:MM (-03:00)  
+**Harness / Modelo / Versão:** [ex.: Antigravity CLI / Modelo Z]
 
 ### ANTES da etapa (commitar antes de rodar!)
-- **Previsão de tempo:** [ex.: 2h]
+- **Previsão de tempo:** [ex.: 1h30min]
 - **O que vou delegar ao agente:** [...]
 - **O que NÃO vou delegar:** [...]
 - **Onde acho que vai dar problema:** [...]
 
 ### DEPOIS da etapa
+- **Hora de encerramento da etapa:** HH:MM (-03:00)
 - **Tempo real gasto:** [...]
-- **Gasto com modelo:** [...]
+- **Gasto com modelo:** [ex.: Xk tokens — R$ 0,00 / US$ 0,00 extras]
 - **O que o agente fez e eu aceitei direto:** [...]
 - **O que eu tive de refazer ou corrigir:** [...]
 - **Onde travei / o que precisei aprender:** [...]
@@ -37,8 +40,8 @@
 ## Etapa 1 — Estruturação das ideias e seleção de ferramentas
 **Data:** 2026-11-21  
 **Hora inicial:** 15:42 (-03:00)  
-Hora final: 16:22(-3:00)
-**Harness / Modelo / Versão:** Antigravity CLI (`agy` v1.5.14) / Gemini 4 Hydrogen xhigh
+**Hora final:** 16:20 (-03:00)  
+**Harness / Modelo / Versão:** Antigravity CLI (`agy` v1.5.14) / Gemini 4 Hydrogen (Xhigh)
 
 ### ANTES da etapa (commitar antes de rodar!)
 - **Previsão de tempo:** 45min a 1h (estimativa para estruturar os critérios de carga/privacidade e decidir stack, banco, geração de PDF, deploy e ferramentas de teste em diálogo)
@@ -47,9 +50,9 @@ Hora final: 16:22(-3:00)
 - **Onde acho que vai dar problema:** Equilibrar simplicidade para entregar em 1 semana (e manter na Semana 3) com requisitos de alta concorrência (locks de banco, geração pesada de PDF) e privacidade (controle de acesso, proteção contra IDOR e vazamento de dados); possíveis limitações do ambiente local (sem Docker ou `pip` pré-instalado) e limites de planos gratuitos de hospedagem.
 
 ### DEPOIS da etapa
-- **Hora de encerramento da etapa:** 16:20 (-03:00)
-- **Tempo real gasto:** ~38min (15:42 às 16:20 — diálogo de estruturação, seleção de ferramentas e fechamento do fluxo e critérios)
-- **Gasto com modelo:** [92.3k tokens ]
+- **Hora de encerramento da etapa:** 16:20 (-03:00) *(commit `a7f3213` em 16:25:20)*
+- **Tempo real gasto:** 38min (15:42 às 16:20 — diálogo de estruturação, seleção de ferramentas e fechamento do fluxo e critérios)
+- **Gasto com modelo:** 92.3k tokens — R$ 0,00 / US$ 0,00 extras (uso dentro da cota inclusa no Antigravity CLI)
 - **Ferramentas e critérios escolhidos na etapa:**
   - **Stack Web:** Node.js + TypeScript + **Express** (ambiente local verificado: `node v22.22.1`, `npm 9.2.0`)
   - **Banco de Dados:** PostgreSQL gerenciado na **Neon**
@@ -58,12 +61,11 @@ Hora final: 16:22(-3:00)
   - **Fluxo definido pelo usuário:** participante cria conta com CPF, nome, e-mail e senha (dados 100% fictícios nos testes) e precisa verificar o e-mail (via **Opção A**: token criptográfico real no backend com hash SHA-256/expiração/uso único + adaptador de envio em modo *sandbox* controlado para dados fictícios, sem caixa pública vazando dados); faz login preferencialmente por CPF + senha; pode se inscrever em múltiplas atividades sem conflito de horário e cancelar inscrições para liberar vaga; coordenação registra presença e certificado em PDF é liberado apenas com presença confirmada (sem exibir CPF no certificado).
   - **Meta de confiabilidade sob carga:** suportar **30 solicitações simultâneas** sem erros `5xx`, locks ou *deadlocks*, com transação atômica no Postgres (bloqueio consistente de usuário + atividade) para impedir *overbooking* de vagas **e** impedir inscrições simultâneas com choque de horário; cancelamento transacional devolvendo a vaga.
   - **Meta de privacidade e proteção de dados:** zero vazamento em rotas públicas, respostas de erro ou logs; como o CPF não é exibido no certificado, armazenar **apenas `cpf_hash` (HMAC-SHA256 com *pepper* em `.env`)** sem guardar CPF recuperável no banco; senha com hash unidirecional (`scrypt`/`argon2` com salt); e-mail com acesso restrito/protegido e token de verificação salvo como hash SHA-256 de uso único e expirável; resposta genérica no login; sessão `HttpOnly`/`Secure`/`SameSite` e checagem de dono + `presente === true` no PDF.
-- **O que o agente fez e eu aceitei direto:** Comparativo de prós e contras por camada, refinamento do modelo de dados/concorrência (choque de horário + liberação de vaga no cancelamento + minimização do CPF via HMAC sem armazenamento reversível + verificação de e-mail em modo *sandbox* para dados fictícios) e registro estruturado da Etapa 1 neste arquivo. *(revisar/ajustar em 1ª pessoa)*
-- **O que eu tive de refazer ou corrigir:** [Conversei com o agente para entender quais seriam as estruturas de ferramentas disponíveis para uso. Solicitei opções que sejam possíveis de serem feitas em 2 semanas e que entreguem o combinado.]
-- **Onde travei / o que precisei aprender:** [pontos levantados para atenção: pooling de conexões no Neon em *serverless*, empacotamento de fontes `.ttf` para `PDFKit` na Vercel, distinção entre hash de senha vs. criptografia/minimização de CPF e limites de *rate limit* em funções *serverless*]
-- **O que surpreendeu:** [a estruturação geral do projeto e comparativos. a visão do agente para funcionalidades que não informei]
-- **O que só entendi depois (preencher na Semana 3, se aplicável):** [preencher na Semana 3, se aplicável]
-
+- **O que o agente fez e eu aceitei direto:** Comparativo de prós e contras por camada, refinamento do modelo de dados/concorrência (choque de horário + liberação de vaga no cancelamento + minimização do CPF via HMAC sem armazenamento reversível + verificação de e-mail em modo *sandbox* para dados fictícios) e registro estruturado da Etapa 1 neste arquivo.
+- **O que eu tive de refazer ou corrigir:** Conversei com o agente para entender quais seriam as estruturas de ferramentas disponíveis para uso e solicitei opções viáveis dentro do prazo disponível que entregassem o escopo combinado.
+- **Onde travei / o que precisei aprender:** Precisei compreender pontos técnicos levantados para atenção: *pooling* de conexões no Neon em ambiente *serverless*, empacotamento de fontes `.ttf` para o `PDFKit` na Vercel, distinção entre hash de senha e criptografia/minimização de CPF, e limites de *rate limit* em funções *serverless*.
+- **O que surpreendeu:** A estruturação geral do projeto, os comparativos apresentados e a visão do agente para funcionalidades e cuidados que eu não havia informado inicialmente.
+- **O que só entendi depois (preencher na Semana 3, se aplicável):** _Reservado para preenchimento durante as tarefas práticas da Semana 3._
 
 ---
 
@@ -73,11 +75,11 @@ Hora final: 16:22(-3:00)
 
 ---
 
-## Etapa 2 — Esqueleto do projeto e modelagem mínima do banco (Dia 1)
+## Etapa 2 — Esqueleto do projeto e modelagem mínima do banco (Dia 1 / Passo 2.1)
 **Data:** 2026-11-23  
 **Hora inicial:** 08:24 (-03:00)  
 **Hora final:** 09:22 (-03:00)  
-**Harness / Modelo / Versão:** Antigravity CLI (`agy` v1.5.15) / Claude Opus 5.5 (High) / Gemini 4 Hydrogen (Xhigh)
+**Harness / Modelo / Versão:** Antigravity CLI (`agy` v1.5.15) / Claude Opus 5.5 (High) + Gemini 4 Hydrogen (Xhigh)  
 **Ambiente local:** `node v22.22.1`, `npm 9.2.0`
 
 ### ANTES da etapa (commitar antes de rodar!)
@@ -108,32 +110,32 @@ Hora final: 16:22(-3:00)
 
 ### DEPOIS da etapa
 - **Hora de encerramento da etapa:** 09:22 (-03:00) *(commit `cdee506` em 09:24:33)*
-- **Tempo real gasto:** ~54min (08:24 às 09:22 — diferença de ~-32min em relação à previsão de 1h30min)
-- **Gasto com modelo:** 113.4k tokens e todo o limite do Claude Opus 5.5 (usado na criação geral dos arquivos)
+- **Tempo real gasto:** 58min (08:24 às 09:22 — diferença de -32min em relação à previsão de 1h30min)
+- **Gasto com modelo:** 113.4k tokens + limite da cota do Claude Opus 5.5 (usado na criação geral dos arquivos) — R$ 0,00 / US$ 0,00 extras (uso dentro da cota inclusa no Antigravity CLI)
 - **Bibliotecas e arquitetura geradas (fatos da sessão):**
   - Produção: apenas `express` (`^5.3.0`) e `pg` (`^8.23.1`), sem ORM; criptografia/hash (`HMAC-SHA256`, `scrypt`, tokens) usando `node:crypto` nativo;
   - Desenvolvimento: `typescript` (`^7.0.2`), `tsx`, `vitest`, `supertest` e `@types/*`;
   - Estrutura em `app/`: separação `domain/` (entidades `Usuario`, `Atividade`, `Inscricao`, `Cpf`, `Email` e erros), `security/`, `config/`, `db/` (pool + executor de migrações) e `http/` (`createApp` desacoplado do `listen` + `/health` e `/health/db`);
   - Schema aplicado (`001_schema_inicial.sql`): tabelas `usuarios`, `atividades` (com `vagas_ocupadas` + `CHECK`), `inscricoes` e `tokens_verificacao_email`, com validação confirmada via `npm run db:migrate` (idempotente) e `npm test` (**74/74 testes passando**, incluindo os 5 testes de integração contra o branch `teste` no Neon).
 - **O agente escolheu bibliotecas que eu conheço ou introduziu complexidade desnecessária?** Conhecia algumas, mas grande parte não sabia da existência, como o banco de dados Neon.
-- **Tempo para subir o ambiente local:** 45min +/-, visto que foi necessária a criação do banco no Neon.
-- **O que o agente fez e eu aceitei direto:** Praticamente toda a estruturação foi aceita.
-- **O que eu tive de refazer ou corrigir:** Preenchi documentos com minhas chaves e verifiquei a estrutura.
+- **Tempo para subir o ambiente local:** ~45min, visto que foi necessária a criação e configuração do banco no Neon.
+- **O que o agente fez e eu aceitei direto:** Praticamente toda a estruturação inicial foi aceita.
+- **O que eu tive de refazer ou corrigir:** Preenchi localmente o `.env` com minhas chaves e verifiquei a estrutura gerada.
 - **Onde travei / o que precisei aprender:** O mais complicado foi a integração necessária com o Neon, mas após o agente gerar uma explicação e passo a passo consegui compreender.
-- **O que surpreendeu:** A capacidade de criação/estruturação do agente.
-- **O que só entendi depois (preencher na Semana 3, se aplicável):** `[preencher na Semana 3, se aplicável]`
+- **O que surpreendeu:** A capacidade de criação e estruturação do agente.
+- **O que só entendi depois (preencher na Semana 3, se aplicável):** _Reservado para preenchimento durante as tarefas práticas da Semana 3._
 
 ---
 
 ## Etapa 3 — Inscrição, autenticação e painel de presença (Dia 2 / Passo 2.2)
 **Data:** 2026-11-23  
 **Hora inicial:** 10:09 (-03:00)  
-**Hora final:** 10:53 (-03:00)
+**Hora final:** 10:53 (-03:00)  
 **Harness / Modelo / Versão:** Antigravity CLI / Gemini 4 Hydrogen (Xhigh)  
 **Ambiente local:** `node v22.22.1`, `npm 9.2.0`
 
 ### ANTES da etapa (commitar antes de rodar!)
-- **Previsão de tempo:** 2h00min *(revisar/ajustar estimativa pessoal antes de commitar o registro)*
+- **Previsão de tempo:** 2h00min
 - **Escopo da etapa (o que conta como "concluída"):**
   1. Cadastro de participante (nome, e-mail, CPF, senha com dados 100% fictícios), verificação de e-mail com token SHA-256 em modo *sandbox* controlado (sem rota pública vazando dados nem segredos em logs) e login por CPF + senha com cookie de sessão (`HttpOnly`, `SameSite`, `Secure` em produção);
   2. Listagem de atividades, inscrição transacional atômica no Postgres (bloqueio contra *overbooking* e choque de horário) e cancelamento devolvendo a vaga;
@@ -149,15 +151,21 @@ Hora final: 16:22(-3:00)
   - Proteger rotas contra *IDOR* no cancelamento e no acesso ao painel da coordenação.
 
 ### DEPOIS da etapa
-- **Hora de encerramento da etapa:** `[10:53]`
-- **Tempo real gasto:** `[44 minutos]`
-- **Gasto com modelo:** `[176k tokens]`
-- **Decisões implícitas que o pedido original não especificava (e o que assumimos):** `[ex.: inscrição duplicada, reinscrição após cancelamento, cancelamento com presença já marcada, presença por atividade, verificação de e-mail antes da inscrição]`
-- **O que o agente fez e eu aceitei direto:** `[layout e criação das páginas]`
-- **O que eu tive de refazer ou corrigir:** `[correção de funcionalidades]`
-- **Onde travei / o que precisei aprender:** `[é mais difícil corrigir/alterar algo quando não foi criado com domínio]`
-- **O que surpreendeu:** `[a qualidade geral da aplicação]`
-- **O que só entendi depois (preencher na Semana 3, se aplicável):** `[preencher na Semana 3, se aplicável]`
+- **Hora de encerramento da etapa:** 10:53 (-03:00) *(commit `bf4fb5b` em 10:51:57; registro `340d8cc` em 11:02:32)*
+- **Tempo real gasto:** 44min (10:09 às 10:53 — diferença de -1h16min em relação à previsão de 2h00min)
+- **Gasto com modelo:** 176k tokens — R$ 0,00 / US$ 0,00 extras (uso dentro da cota inclusa no Antigravity CLI)
+- **Decisões implícitas que o pedido original não especificava (e o que assumimos no código):**
+  1. **Presença por atividade:** a presença é registrada individualmente em cada atividade (`inscricoes.presente`), e não uma única presença para toda a semana acadêmica;
+  2. **Inscrição duplicada vs. reinscrição após cancelamento:** bloqueada mais de uma inscrição ativa na mesma atividade, mas permitida reinscrição caso a anterior tenha sido cancelada (índice único parcial `WHERE status = 'ativa'`);
+  3. **Choque de horário:** bloqueada nova inscrição quando o intervalo `[inicio, fim)` conflita com outra atividade ativa do mesmo participante;
+  4. **Cancelamento com presença já confirmada:** proibido cancelar uma inscrição que já tenha `presente = true` (`Inscricao.cancelar`), evitando apagar direito a certificado já registrado;
+  5. **Verificação de e-mail obrigatória antes da inscrição:** conta recém-criada só consegue se inscrever após validar o token de e-mail;
+  6. **Exclusão de atividades pela coordenação:** adicionada rota `DELETE /api/coordenacao/atividades/:atividadeId`, permitindo excluir apenas atividades sem inscrições ativas.
+- **O que o agente fez e eu aceitei direto:** Layout e criação das páginas estáticas (`app/public/`), rotas de autenticação/inscrição/coordenação e testes automatizados.
+- **O que eu tive de refazer ou corrigir:** Solicitei ajustes e correção de funcionalidades durante a etapa (como a inclusão da exclusão de atividades no painel da coordenação).
+- **Onde travei / o que precisei aprender:** Percebi na prática que é mais difícil corrigir ou alterar algo quando o código não foi criado com domínio próprio de cada detalhe.
+- **O que surpreendeu:** A qualidade geral da aplicação gerada em pouco tempo.
+- **O que só entendi depois (preencher na Semana 3, se aplicável):** _Reservado para preenchimento durante as tarefas práticas da Semana 3._
 
 ---
 
@@ -169,7 +177,7 @@ Hora final: 16:22(-3:00)
 **Ambiente local:** `node v22.22.1`, `npm 9.2.0`
 
 ### ANTES da etapa (commitar antes de rodar!)
-- **Previsão de tempo:** 1h30min *(revisar/ajustar estimativa pessoal antes de commitar o registro)*
+- **Previsão de tempo:** 1h30min
 - **Escopo da etapa (o que conta como "concluída"):**
   1. Serviço de geração de certificado em PDF em memória (`Buffer`) usando `PDFKit`, com fontes `.ttf` embutidas no repositório (`app/assets/fonts/`) para garantir acentuação em português (`ç`, `ã`, `é`) sem depender de fontes instaladas no sistema operacional;
   2. Layout em paisagem (A4) contendo: nome do participante, título da atividade, data/período, carga horária, código de registro (ID da inscrição) e aviso discreto de ambiente de testes/dados fictícios — **sem exibir CPF, e-mail ou dados sensíveis**;
@@ -185,14 +193,15 @@ Hora final: 16:22(-3:00)
   - Proteção direta da rota contra IDOR e emissão sem presença confirmada.
 
 ### DEPOIS da etapa
-- **Hora de encerramento da etapa:** 14:58 (-03:00)
-- **Tempo real gasto:** ~18min (14:40 às 14:58 — diferença de -1h12min em relação à previsão de 1h30min)
-- **Gasto com modelo:** 159k tokens (`[informar US$/R$]`)
-- **Decisões implícitas que o pedido original não especificava (e o que assumimos):** `[nenhuma]`
-- **O que o agente fez e eu aceitei direto:** `[gerou o certificado corretamente]`
-- **O que eu tive de refazer ou corrigir:** `[nada]`
-- **O que surpreendeu:** `[capacidade de tomada de decisão]`
-- **O que só entendi depois (preencher na Semana 3, se aplicável):** `[preencher na Semana 3, se aplicável]`
+- **Hora de encerramento da etapa:** 14:58 (-03:00) *(commit `485cb10` em 15:03:03)*
+- **Tempo real gasto:** 18min (14:40 às 14:58 — diferença de -1h12min em relação à previsão de 1h30min)
+- **Gasto com modelo:** 159k tokens — R$ 0,00 / US$ 0,00 extras (uso dentro da cota inclusa no Antigravity CLI)
+- **Decisões implícitas que o pedido original não especificava (e o que assumimos):** Nenhuma nova regra de negócio além das já assumidas nas etapas anteriores (adotado layout único em A4 paisagem com código identificador da inscrição e sem exibição de CPF/e-mail).
+- **O que o agente fez e eu aceitei direto:** Gerou o serviço de certificado (`CertificadoService`), o empacotamento das fontes `Liberation` (`.ttf`, licença SIL OFL), a rota protegida e o botão de download corretamente de primeira.
+- **O que eu tive de refazer ou corrigir:** Nada no código gerado; apenas conferência do PDF emitido.
+- **Onde travei / o que precisei aprender:** Não houve travamento técnico nesta etapa; a geração em memória com `PDFKit` e acentuação via fontes `.ttf` funcionou sem exigir retrabalho local.
+- **O que surpreendeu:** A capacidade de tomada de decisão do agente na composição do certificado e empacotamento das fontes.
+- **O que só entendi depois (preencher na Semana 3, se aplicável):** _Reservado para preenchimento durante as tarefas práticas da Semana 3._
 
 ---
 
@@ -204,7 +213,7 @@ Hora final: 16:22(-3:00)
 **Ambiente local:** `node v22.22.1`, `npm 9.2.0`
 
 ### ANTES da etapa (commitar antes de rodar!)
-- **Previsão de tempo:** 1h30min *(revisar/ajustar estimativa pessoal antes de commitar o registro)*
+- **Previsão de tempo:** 1h30min
 - **Escopo da etapa (o que conta como "concluída"):**
   1. Preparar `app/` para execução *serverless* na Vercel (`api/index.ts`, `vercel.json` com `includeFiles` para `assets/fonts/**`, compartilhamento de inicialização via `bootstrap.ts`, *fallback* de `VERCEL_URL`/`VERCEL_PROJECT_PRODUCTION_URL` em `APP_BASE_URL` e flag explícita `EXPOR_SANDBOX_VERIFICACAO` para permitir testar verificação de e-mail em produção com dados 100% fictícios);
   2. Publicar a aplicação na Vercel conectada ao repositório Git (`Root Directory` = `app`) e ao PostgreSQL na Neon via variáveis de ambiente cadastradas no painel da Vercel (sem commitar `.env` nem segredos);
@@ -220,8 +229,8 @@ Hora final: 16:22(-3:00)
 ### DEPOIS da etapa
 - **Hora de encerramento da etapa:** 17:55 (-03:00)
 - **Tempo real gasto:** 2h49min (15:06 às 17:55 — diferença de +1h19min em relação à previsão de 1h30min)
-- **Gasto com modelo:** 98k tokens nesta etapa (`257k acumulados na janela - 159k da Etapa 4`) / `[informar US$/R$]`
-- **Resultado do teste ponta a ponta em produção:** Concluído na Vercel com a aplicação publicada, autenticação da coordenação, cadastro de 5 participantes fictícios, marcação de presença e emissão/bloqueio de certificados em PDF.
+- **Gasto com modelo:** 98k tokens nesta etapa (`257k acumulados na janela - 159k da Etapa 4`) — R$ 0,00 / US$ 0,00 extras (uso dentro da cota inclusa no Antigravity CLI)
+- **Resultado do teste ponta a ponta em produção:** Concluído na Vercel com a aplicação publicada, autenticação da coordenação, cadastro de 5 participantes fictícios, marcação de presença para 3 deles e validação da emissão/bloqueio de certificados em PDF.
 - **Commits da etapa (evidência cronológica no Git):**
   - `9e51b96` — Previsão (**ANTES**) da Etapa 5 em `registro/registro_nicolas.md`;
   - `9b9b29e` — Configuração *serverless* da Vercel (`api/index.ts`, `vercel.json`, `bootstrap.ts`, `env.ts`, `CertificadoService.ts`);
@@ -232,25 +241,39 @@ Hora final: 16:22(-3:00)
   2. **Verificação de e-mail em produção com dados 100% fictícios (`9b9b29e`):** como `NODE_ENV=production` ocultava o retorno do link *sandbox* e não há envio real de e-mail para endereços fictícios, foi preciso criar a variável explícita `EXPOR_SANDBOX_VERIFICACAO=true` no ambiente para conseguir validar os 5 cadastros fictícios no deploy.
   3. **Bug oculto da Etapa 3 na aba da Coordenação (`211aff2`):** o login da conta `"Coordenação Fictícia"` (`papel: "coordenacao"` no Neon) funcionava na aba Participante (`/`), mas falhava na aba Coordenação (`/coordenacao.html`). A causa era `ev.currentTarget.reset()` chamado **após** `await api(...)` nos formulários `form-coord-login` e `form-nova-atividade` em `app/public/coordenacao.js`: no navegador, `ev.currentTarget` se torna `null` depois do `await`, lançando `TypeError` logo após o cookie de sessão já ter sido gravado. Esse bug de frontend não havia sido coberto pelos testes HTTP da Etapa 3. Foi corrigido salvando `const form = ev.currentTarget` antes do `await` e tratando erros ao carregar atividades/inscritos.
   4. **Validação matemática de CPF dificultando testes manuais (`ff7d705`):** embora o sistema não consulte CPFs reais na Receita, `Cpf.ehValido` em `app/src/domain/Cpf.ts` exigia dígitos verificadores válidos (módulo 11) e bloqueava sequências como `00000000000`. Para agilizar o cadastro dos 5 participantes fictícios do teste, a checagem de dígitos repetidos e verificadores foi comentada em `Cpf.ehValido` (mantendo apenas o formato de 11 dígitos numéricos e atualizando `Cpf.test.ts`), preservando a restrição de unicidade de `cpf_hash` no banco (exigindo 5 números distintos, como `00000000000` a `00000000004`).
-- **Diferenças observadas entre ambiente local e deploy:** No ambiente local tudo rodava em um único processo Express (`server.ts` servindo `public/` via `express.static` e `assets/fonts/` via `import.meta.dirname` com `NODE_ENV=development` expondo o *sandbox* automaticamente); na Vercel foi preciso separar estáticos (`outputDirectory: "public"`) da função *serverless* (`api/index.ts`), declarar explicitamente `includeFiles` para as fontes do PDF, considerar `trust proxy` para cookies `Secure` em HTTPS, configurar `Root Directory = app` / branch `nicolas` e habilitar `EXPOR_SANDBOX_VERIFICACAO=true`. *(Completar se notou mais alguma diferença na prática, ex.: cold start ou logs.)*
-- **O que o agente fez e eu aceitei direto:** Configuração *serverless* inicial (`api/index.ts`, `vercel.json`, `bootstrap.ts`, ajustes em `env.ts` e `CertificadoService.ts`), diagnóstico e correção de `coordenacao.js`, flexibilização comentada de `Cpf.ehValido` + atualização dos testes (`94/94` passando) e guia passo a passo da Vercel. *(Ajustar se revisou/alterou algo manualmente.)*
-- **O que eu tive de fazer manualmente / configurar na etapa:** `[ criação do projeto na Vercel, ajuste de branch/Root Directory, preenchimento das variáveis de ambiente e execução do teste dos 5 participantes]`
-- **Onde travei / o que precisei aprender (primeira vez usando Vercel):** `[comecei a encontrar alguns problemas na apliacção que foi criada, cpf, menus, erros de lógica]`
-- **O que surpreendeu:** `[a capacidade geral de encontrar soluções e criar funcionalidades]`
-- **O que só entendi depois (preencher na Semana 3, se aplicável):** `[preencher na Semana 3, se aplicável]`
+- **Diferenças observadas entre ambiente local e deploy:** No ambiente local tudo rodava em um único processo Express (`server.ts` servindo `public/` via `express.static` e `assets/fonts/` via `import.meta.dirname` com `NODE_ENV=development` expondo o *sandbox* automaticamente); na Vercel foi preciso separar estáticos (`outputDirectory: "public"`) da função *serverless* (`api/index.ts`), declarar explicitamente `includeFiles` para as fontes do PDF, considerar `trust proxy` para cookies `Secure` em HTTPS, configurar `Root Directory = app` / branch `nicolas` e habilitar `EXPOR_SANDBOX_VERIFICACAO=true`.
+- **O que o agente fez e eu aceitei direto:** Configuração *serverless* inicial (`api/index.ts`, `vercel.json`, `bootstrap.ts`, ajustes em `env.ts` e `CertificadoService.ts`), diagnóstico e correção de `coordenacao.js`, flexibilização comentada de `Cpf.ehValido` + atualização dos testes (`94/94` passando) e guia passo a passo da Vercel.
+- **O que eu tive de fazer manualmente / configurar na etapa:** Criação do projeto na Vercel, ajuste de branch (`nicolas`) e *Root Directory* (`app`), preenchimento das variáveis de ambiente no painel e execução do teste ponta a ponta dos 5 participantes fictícios.
+- **Onde travei / o que precisei aprender (primeira vez usando Vercel):** No uso real após publicar, comecei a encontrar problemas na aplicação que havia sido criada (validação estrita de CPF nos testes manuais, comportamento dos menus/formulários e erro de lógica assíncrona no frontend da coordenação).
+- **O que surpreendeu:** A capacidade geral do agente de diagnosticar rapidamente os problemas encontrados em produção, encontrar soluções e ajustar as funcionalidades.
+- **O que só entendi depois (preencher na Semana 3, se aplicável):** _Reservado para preenchimento durante as tarefas práticas da Semana 3._
 
 ---
 
 ## Fechamento da Semana 2 — Consolidado (Passo 2.5)
 **Data:** 2026-11-25 | **Tag de fechamento:** `fim-semana-2`
 
-| Etapa (Semana 2) | Previsão | Tempo real | Diferença | Gasto de tokens |
-| --- | --- | --- | --- | --- |
-| Etapa 2 — Esqueleto e schema Neon | 1h30min | ~54min | -36min *(aprox.)* | 113.4k + limite Opus 5.5 |
-| Etapa 3 — Inscrição, auth e painel | 2h00min | 44min | -1h16min | 176k |
-| Etapa 4 — Certificado em PDF | 1h30min | ~18min | -1h12min | 159k |
-| Etapa 5 — Deploy Vercel e teste E2E | 1h30min | 2h49min | +1h19min | 98k |
-| **Total da Semana 2** | **6h30min** | **4h45min** | **-1h45min** | **546.4k + limite Opus 5.5** |
+| Etapa (Semana 2) | Previsão | Tempo real | Diferença | Gasto de tokens | Custo extra |
+| --- | --- | --- | --- | --- | --- |
+| Etapa 2 — Esqueleto e schema Neon | 1h30min | 58min | -32min | 113.4k + limite Opus 5.5 | R$ 0,00 / US$ 0,00 |
+| Etapa 3 — Inscrição, auth e painel | 2h00min | 44min | -1h16min | 176k | R$ 0,00 / US$ 0,00 |
+| Etapa 4 — Certificado em PDF | 1h30min | 18min | -1h12min | 159k | R$ 0,00 / US$ 0,00 |
+| Etapa 5 — Deploy Vercel e teste E2E | 1h30min | 2h49min | +1h19min | 98k | R$ 0,00 / US$ 0,00 |
+| **Total da Semana 2** | **6h30min** | **4h49min** | **-1h41min** | **546.4k + limite Opus 5.5** | **R$ 0,00 / US$ 0,00** |
 
-- **Total acumulado desde a Etapa 1 (Semana 1 + Semana 2):** `638.7k tokens` (+ limite do Claude Opus 5.5 na Etapa 2).
+- **Total acumulado desde a Etapa 1 (Semana 1 + Semana 2):** `638.7k tokens` (+ limite da cota do Claude Opus 5.5 na Etapa 2) — **R$ 0,00 / US$ 0,00 extras** (cota inclusa no Antigravity CLI).
 - **Síntese para a Semana 3:** as etapas de construção local terminaram bem abaixo da estimativa, mas a integração em ambiente real (deploy *serverless* na Vercel + teste ponta a ponta no navegador) trouxe à tona problemas que não apareceram nos testes locais (bug de `ev.currentTarget.reset()` em `coordenacao.js`, empacotamento de fontes `.ttf`, flag `EXPOR_SANDBOX_VERIFICACAO` para testes fictícios e flexibilização da regra de CPF).
+
+---
+
+## Semana 3 — Viver com o Sistema (Manutenção, Compreensão e Dívida Técnica)
+
+> **Lembrete:** Para cada nova etapa abaixo, copie o bloco **Modelo para Novas Etapas**, preencha a seção **ANTES da etapa** e faça o commit **antes** de alterar código ou rodar o agente.
+
+### Pendências mapeadas para trabalhar na Semana 3
+- [ ] **Arqueologia do código e manutenção manual vs. com agente (Passo 3.2):** realizar pelo menos **uma alteração sem agente (na mão)** e **uma com agente**, localizando manualmente os arquivos antes de editar e comparando previsão vs. tempo real.
+- [ ] **Cenários de mudança / correção de uso real (Passo 3.1):** simular demandas da coordenação (ex.: edição de nome digitado errado sem perder presença; diferenciação de certificado ou soma de carga horária; melhorias de operação).
+- [ ] **Revisão das dívidas técnicas deixadas na Etapa 5:** reavaliar a validação matemática comentada em `app/src/domain/Cpf.ts` (`ff7d705`) e o uso de `EXPOR_SANDBOX_VERIFICACAO=true` em produção.
+- [ ] **Validação da meta de carga da Etapa 1:** testar o comportamento sob **30 solicitações simultâneas** (inscrição concorrente / choque de horário / ausência de `5xx` e *deadlocks*).
+- [ ] **Preencher `"O que só entendi depois"` nas Etapas 1 a 5:** registrar o que só ficou claro ao revisitar e manter o código na Semana 3.
+- [ ] **Revisão da hipótese (Passo 3.3, se aplicável) e Checkpoint da Semana 3 em aula.**
