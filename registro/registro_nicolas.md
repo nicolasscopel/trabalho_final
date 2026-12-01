@@ -268,12 +268,41 @@
 
 ## Semana 3 — Viver com o Sistema (Manutenção, Compreensão e Dívida Técnica)
 
-> **Lembrete:** Para cada nova etapa abaixo, copie o bloco **Modelo para Novas Etapas**, preencha a seção **ANTES da etapa** e faça o commit **antes** de alterar código ou rodar o agente.
+- **2026-12-01:** Início da Semana 3. Método definido: ler e inspecionar previamente o código gerado na Semana 2 ("arqueologia do código") antes de cada alteração com apoio do agente.
+- **Plano de Etapas da Semana 3:**
+  1. **Etapa 6:** Pagamento da dívida técnica do CPF (`Cpf.ts` + testes unitários + facilitador de CPF fictício válido para não travar testes manuais);
+  2. **Etapa 7:** Manutenção e mudança de regra da coordenação (correção de nome cadastrado sem perder presença confirmada + evolução na emissão de certificados);
+  3. **Etapa 8:** Teste de carga HTTP com 30 solicitações simultâneas, auditoria da exposição *sandbox*, preenchimento dos campos `"O que só entendi depois"` (Etapas 1 a 5) e consolidação do Checkpoint da Semana 3.
 
-### Pendências mapeadas para trabalhar na Semana 3
-- [ ] **Arqueologia do código e manutenção manual vs. com agente (Passo 3.2):** realizar pelo menos **uma alteração sem agente (na mão)** e **uma com agente**, localizando manualmente os arquivos antes de editar e comparando previsão vs. tempo real.
-- [ ] **Cenários de mudança / correção de uso real (Passo 3.1):** simular demandas da coordenação (ex.: edição de nome digitado errado sem perder presença; diferenciação de certificado ou soma de carga horária; melhorias de operação).
-- [ ] **Revisão das dívidas técnicas deixadas na Etapa 5:** reavaliar a validação matemática comentada em `app/src/domain/Cpf.ts` (`ff7d705`) e o uso de `EXPOR_SANDBOX_VERIFICACAO=true` em produção.
-- [ ] **Validação da meta de carga da Etapa 1:** testar o comportamento sob **30 solicitações simultâneas** (inscrição concorrente / choque de horário / ausência de `5xx` e *deadlocks*).
-- [ ] **Preencher `"O que só entendi depois"` nas Etapas 1 a 5:** registrar o que só ficou claro ao revisitar e manter o código na Semana 3.
-- [ ] **Revisão da hipótese (Passo 3.3, se aplicável) e Checkpoint da Semana 3 em aula.**
+---
+
+## Etapa 6 — Pagamento da dívida técnica de validação de CPF (Semana 3 — Parte 1)
+**Data:** 2026-12-01  
+**Hora inicial:** 18:44 (-03:00)  
+**Hora final:** _[preencher ao encerrar]_  
+**Harness / Modelo / Versão:** Antigravity CLI (`agy` v1.5.21) / Gemini 4 Carbon (Medium)  
+**Ambiente local:** `node v22.22.1`, `npm 9.2.0`
+
+### ANTES da etapa (commitar antes de rodar!)
+- **Previsão de tempo:** 1h00min
+- **Escopo da etapa (o que conta como "concluída"):**
+  1. Inspecionar previamente `app/src/domain/Cpf.ts`, `app/tests/unit/domain/Cpf.test.ts`, `app/tests/helpers/cpfFicticio.ts`, `app/src/db/seed.ts` e o fluxo de login/cadastro para mapear todos os impactos antes de alterar código;
+  2. Reativar em `Cpf.ehValido` o bloqueio de sequências repetidas (`00000000000`, `11111111111`, etc.) e o cálculo dos dígitos verificadores (módulo 11) que haviam sido comentados no commit `ff7d705` (Etapa 5);
+  3. Restaurar/ampliar os testes unitários em `app/tests/unit/domain/Cpf.test.ts` cobrindo CPFs fictícios matematicamente válidos e rejeição de dígitos verificadores inválidos ou repetidos, garantindo que toda a suíte (`npm test`) continue passando;
+  4. Adicionar na tela de cadastro (`app/public/`) um botão auxiliar para gerar um CPF fictício matematicamente válido com 1 clique, resolvendo a causa raiz que levou a comentar a regra durante os testes manuais da Etapa 5.
+- **O que vou delegar ao agente:** Apoio no levantamento de impactos em rotas/seed/testes, reativação da validação em `Cpf.ts`, atualização de `Cpf.test.ts`, adição do gerador de CPF fictício válido na tela de cadastro e execução da suíte de testes.
+- **O que NÃO vou delegar:** Leitura prévia de `Cpf.ts` e `Cpf.test.ts` antes das edições, conferência manual da regra de dígitos verificadores e verificação do impacto sobre contas de teste/coordenação já existentes no banco (ex.: CPFs como `00000000000` criados na Etapa 5).
+- **Onde acho que vai dar problema:**
+  - Como o login (`POST /api/auth/login`) também passa por `Cpf.parse`, reativar a validação matemática pode bloquear o login de contas fictícias antigas criadas na Etapa 5 com CPFs inválidos (como `00000000000`) ou eventual CPF fixo do `seed.ts`;
+  - Algum teste HTTP ou de integração criado/ajustado depois da Etapa 2 pode estar usando uma string de 11 dígitos sem dígito verificador válido e quebrar ao rodar `npm test`;
+  - Garantir que o gerador de CPF fictício no frontend nunca gere sequências repetidas e deixe claro que os números são apenas para testes fictícios.
+
+### DEPOIS da etapa
+- **Hora de encerramento da etapa:** _[preencher ao encerrar]_
+- **Tempo real gasto:** _[preencher ao encerrar]_
+- **Gasto com modelo:** _[preencher ao encerrar]_
+- **O que descobri ao reler o código da Semana 2 antes de mexer:** _[preencher ao encerrar]_
+- **O que o agente fez e eu aceitei direto:** _[preencher ao encerrar]_
+- **O que eu tive de refazer ou corrigir:** _[preencher ao encerrar]_
+- **Onde travei / o que precisei aprender:** _[preencher ao encerrar]_
+- **O que surpreendeu:** _[preencher ao encerrar]_
