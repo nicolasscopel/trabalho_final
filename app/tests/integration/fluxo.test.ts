@@ -11,11 +11,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { listarMigracoes, PASTA_MIGRACOES } from '../../src/db/migrate.js';
 import { ConflictError, NotFoundError } from '../../src/domain/errors.js';
 import { AtividadeRepository } from '../../src/repositories/AtividadeRepository.js';
+import { Cpf } from '../../src/domain/Cpf.js';
 import { InscricaoRepository } from '../../src/repositories/InscricaoRepository.js';
 import type { BancoDados } from '../../src/repositories/types.js';
 import { UsuarioRepository } from '../../src/repositories/UsuarioRepository.js';
 import { CpfHasher } from '../../src/security/CpfHasher.js';
 import { TokenService } from '../../src/security/TokenService.js';
+import { cpfFicticio } from '../helpers/cpfFicticio.js';
 
 const url = process.env.TEST_DATABASE_URL?.trim();
 
@@ -103,12 +105,15 @@ describe.skipIf(!url)('repositórios e concorrência (integração Postgres)', (
   });
 
   async function criarParticipanteVerificado(sufixo: string) {
+    const apenasDigitos = sufixo.replace(/\D/g, '').padStart(11, '1');
+    const base9 = `${apenasDigitos[0]}${apenasDigitos.slice(-8)}`;
+    const cpf = Cpf.parse(cpfFicticio(base9));
     const tok = tokenService.gerar();
     const usuario = await usuarioRepo.criarComTokenVerificacao(
       {
         nome: `Participante Fictício ${sufixo}`,
         email: `ficticio.${sufixo}@exemplo.local`,
-        cpfHash: cpfHasher.hash({ digitos: sufixo.padStart(11, '1').slice(0, 11) } as never),
+        cpfHash: cpfHasher.hash(cpf),
         senhaHash: 'scrypt$teste',
       },
       tok,

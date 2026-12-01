@@ -279,7 +279,7 @@
 ## Etapa 6 — Pagamento da dívida técnica de validação de CPF (Semana 3 — Parte 1)
 **Data:** 2026-12-01  
 **Hora inicial:** 18:44 (-03:00)  
-**Hora final:** _[preencher ao encerrar]_  
+**Hora final:** 19:11 (-03:00)  
 **Harness / Modelo / Versão:** Antigravity CLI (`agy` v1.5.21) / Gemini 4 Carbon (Medium)  
 **Ambiente local:** `node v22.22.1`, `npm 9.2.0`
 
@@ -298,11 +298,15 @@
   - Garantir que o gerador de CPF fictício no frontend nunca gere sequências repetidas e deixe claro que os números são apenas para testes fictícios.
 
 ### DEPOIS da etapa
-- **Hora de encerramento da etapa:** _[preencher ao encerrar]_
-- **Tempo real gasto:** _[preencher ao encerrar]_
-- **Gasto com modelo:** _[preencher ao encerrar]_
-- **O que descobri ao reler o código da Semana 2 antes de mexer:** _[preencher ao encerrar]_
-- **O que o agente fez e eu aceitei direto:** _[preencher ao encerrar]_
-- **O que eu tive de refazer ou corrigir:** _[preencher ao encerrar]_
-- **Onde travei / o que precisei aprender:** _[preencher ao encerrar]_
-- **O que surpreendeu:** _[preencher ao encerrar]_
+- **Hora de encerramento da etapa:** 19:11 (-03:00)
+- **Tempo real gasto:** 27min (18:44 às 19:11 — diferença de -33min em relação à previsão de 1h00min, já incluindo a atualização de credencial da branch `teste` no Neon)
+- **Gasto com modelo:** 152k tokens na sessão (incluindo análise/limpeza prévia dos registros + Etapa 6) — R$ 0,00 / US$ 0,00 extras (uso dentro da cota inclusa no Antigravity CLI)
+- **O que descobri ao reler o código da Semana 2 antes de mexer:**
+  - `Cpf.calcularDigito` continuava pronto em `app/src/domain/Cpf.ts`; apenas as 4 linhas dentro de `Cpf.ehValido` haviam sido comentadas no commit `ff7d705`;
+  - O `seed.ts` já gerava um CPF matematicamente válido para a conta padrão da coordenação (`gerarCpfFicticio('900000001')` = `90000000109`), enquanto `autenticarPorCpfSenha` em `auth.ts` chama `Cpf.parse` tanto no cadastro quanto no login — barrando apenas contas de teste antigas sem dígito verificador (`00000000000`–`00000000004`);
+  - Em `app/tests/integration/fluxo.test.ts`, o código gerado na Etapa 3 contornava `Cpf.parse` usando `{ digitos: ... } as never`;
+  - Na comparação entre `app.js` e `coordenacao.js`, ficou claro por que apenas a coordenação falhara na Etapa 5 (`211aff2`): `app.js` chamava `formLogin.reset()` pela referência global do elemento, enquanto `coordenacao.js` usava `ev.currentTarget.reset()` depois de `await`.
+- **O que o agente fez e eu aceitei direto:** Reativação do módulo 11 e bloqueio de dígitos repetidos em `Cpf.ts`, restauração/ampliação de `Cpf.test.ts` e `api.test.ts`, remoção do *cast* `as never` em `fluxo.test.ts` e inclusão do botão *"Gerar fictício"* (com cópia automática, pré-preenchimento do login e abertura do link *sandbox* em nova aba) em `index.html` e `app.js` (`13/13` suítes e `100/100` testes aprovados).
+- **O que eu tive de refazer ou corrigir:** Atualizar manualmente a `TEST_DATABASE_URL` no arquivo local `app/.env` no painel do Neon, pois a credencial da branch `teste` configurada na Semana 2 não autenticava mais.
+- **Onde travei / o que precisei aprender:** O único bloqueio foi a credencial expirada/desatualizada do `TEST_DATABASE_URL` na branch `teste` do Neon (`password authentication failed for user 'neondb_owner'`) ao rodar `npm test` após uma semana sem tocar no ambiente local.
+- **O que surpreendeu:** Como `Cpf.calcularDigito` e o helper `cpfFicticio` já estavam bem isolados desde a Etapa 2, pagar a dívida técnica levou menos da metade do tempo estimado sem quebrar nenhuma regra existente.

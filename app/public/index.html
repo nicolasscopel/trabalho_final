@@ -59,7 +59,26 @@
           </label>
           <label>
             CPF (fictício — armazenado apenas como hash irreversível)
-            <input name="cpf" type="text" inputmode="numeric" placeholder="000.000.000-00" required />
+            <div style="display: flex; gap: 0.5rem">
+              <input
+                id="input-cadastro-cpf"
+                name="cpf"
+                type="text"
+                inputmode="numeric"
+                placeholder="000.000.000-00"
+                required
+              />
+              <button
+                id="btn-gerar-cpf-ficticio"
+                type="button"
+                class="btn-secundario"
+                style="white-space: nowrap"
+                title="Gera um CPF fictício com dígitos verificadores válidos apenas para testes"
+              >
+                Gerar fictício
+              </button>
+            </div>
+            <span id="dica-cpf-ficticio" class="meta oculto" style="font-weight: 400"></span>
           </label>
           <label>
             Senha (mínimo 8 caracteres)

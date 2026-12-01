@@ -23,6 +23,31 @@ const formReenviar = document.getElementById('form-reenviar');
 const tabEntrar = document.getElementById('tab-entrar');
 const tabCadastro = document.getElementById('tab-cadastro');
 const tabVerificar = document.getElementById('tab-verificar');
+const inputCadastroCpf = document.getElementById('input-cadastro-cpf');
+const btnGerarCpfFicticio = document.getElementById('btn-gerar-cpf-ficticio');
+const dicaCpfFicticio = document.getElementById('dica-cpf-ficticio');
+
+function calcularDigitoCpf(base) {
+  const pesoInicial = base.length + 1;
+  let soma = 0;
+  for (let i = 0; i < base.length; i++) {
+    soma += Number(base[i]) * (pesoInicial - i);
+  }
+  const resto = (soma * 10) % 11;
+  return resto === 10 ? 0 : resto;
+}
+
+function gerarCpfFicticioFormatado() {
+  let base9 = '';
+  do {
+    base9 = Array.from({ length: 9 }, () => Math.floor(Math.random() * 10)).join('');
+  } while (/^(\d)\1{8}$/.test(base9));
+
+  const dv1 = calcularDigitoCpf(base9);
+  const dv2 = calcularDigitoCpf(base9 + dv1);
+  const digitos = `${base9}${dv1}${dv2}`;
+  return digitos.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+}
 
 function mostrarMensagem(texto, tipo = 'ok') {
   elMsg.textContent = texto;
@@ -85,6 +110,8 @@ function mostrarSandbox(sandbox) {
   titulo.textContent = `${sandbox.aviso} `;
   const link = document.createElement('a');
   link.href = sandbox.verificarUrl;
+  link.target = '_blank';
+  link.rel = 'noopener';
   link.textContent = 'Clique aqui para simular a verificação de e-mail';
   elCaixaSandbox.append(titulo, link);
   elCaixaSandbox.classList.remove('oculto');
@@ -345,6 +372,22 @@ tabEntrar.addEventListener('click', () => selecionarAba('entrar'));
 tabCadastro.addEventListener('click', () => selecionarAba('cadastro'));
 tabVerificar.addEventListener('click', () => selecionarAba('verificar'));
 
+btnGerarCpfFicticio.addEventListener('click', async () => {
+  const cpfGerado = gerarCpfFicticioFormatado();
+  inputCadastroCpf.value = cpfGerado;
+  let copiado = false;
+  if (navigator.clipboard?.writeText) {
+    copiado = await navigator.clipboard
+      .writeText(cpfGerado)
+      .then(() => true)
+      .catch(() => false);
+  }
+  dicaCpfFicticio.textContent = copiado
+    ? `CPF fictício gerado e copiado (${cpfGerado}) — use este número para entrar depois.`
+    : `CPF fictício gerado (${cpfGerado}) — guarde este número para entrar depois.`;
+  dicaCpfFicticio.classList.remove('oculto');
+});
+
 formLogin.addEventListener('submit', async (ev) => {
   ev.preventDefault();
   limparMensagem();
@@ -369,17 +412,23 @@ formCadastro.addEventListener('submit', async (ev) => {
   ev.preventDefault();
   limparMensagem();
   const fd = new FormData(formCadastro);
+  const cpfInformado = String(fd.get('cpf') || '');
   try {
     const dados = await api('/api/auth/cadastro', {
       method: 'POST',
       body: JSON.stringify({
         nome: String(fd.get('nome') || ''),
         email: String(fd.get('email') || ''),
-        cpf: String(fd.get('cpf') || ''),
+        cpf: cpfInformado,
         senha: String(fd.get('senha') || ''),
       }),
     });
     formCadastro.reset();
+    dicaCpfFicticio.classList.add('oculto');
+    const campoLoginCpf = formLogin.elements.namedItem('cpf');
+    if (campoLoginCpf) {
+      campoLoginCpf.value = cpfInformado;
+    }
     mostrarMensagem(dados.mensagem);
     mostrarSandbox(dados.sandboxVerificacao);
   } catch (erro) {

@@ -11,14 +11,14 @@ describe('Cpf', () => {
     expect(Cpf.parse(formatarCpf(valido)).digitos).toBe(valido);
   });
 
-  it('aceita CPF com 11 dígitos mesmo sem dígito verificador válido para testes fictícios', () => {
-    expect(Cpf.parse('00000000000').digitos).toBe('00000000000');
-    expect(Cpf.parse('000.000.000-00').digitos).toBe('00000000000');
-    expect(Cpf.parse('12345678900').digitos).toBe('12345678900');
-  });
-
   it.each([
+    ['primeiro dígito verificador errado', '12345678919'],
+    ['segundo dígito verificador errado', '12345678900'],
+    ['todos os dígitos iguais (zeros)', '00000000000'],
+    ['todos os dígitos iguais (uns)', '11111111111'],
+    ['todos os dígitos iguais formatado', '000.000.000-00'],
     ['tamanho errado', '1234567890'],
+    ['mais de 11 dígitos', '123456789091'],
     ['letras', '1234567890a'],
     ['vazio', ''],
   ])('rejeita %s', (_caso, entrada) => {

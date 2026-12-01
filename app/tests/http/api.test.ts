@@ -615,4 +615,26 @@ describe('API da Semana Acadêmica (Passo 2.2)', () => {
     const inexistente = await agenteCoord.delete(`/api/coordenacao/atividades/${atividadeId}`);
     expect(inexistente.status).toBe(404);
   });
+
+  it('rejeita CPFs sem dígito verificador válido ou repetidos no cadastro e no login sem vazar valor', async () => {
+    const { app } = await montarAmbienteTeste('development');
+
+    for (const cpfInvalido of ['00000000000', '000.000.000-00', '12345678900']) {
+      const cad = await request(app).post('/api/auth/cadastro').send({
+        nome: 'Teste CPF Inválido',
+        email: 'invalido@exemplo.local',
+        cpf: cpfInvalido,
+        senha: 'SenhaSegura123',
+      });
+      expect(cad.status).toBe(400);
+      expect(JSON.stringify(cad.body)).not.toContain(cpfInvalido);
+
+      const login = await request(app).post('/api/auth/login').send({
+        cpf: cpfInvalido,
+        senha: 'SenhaSegura123',
+      });
+      expect(login.status).toBe(401);
+      expect(JSON.stringify(login.body)).not.toContain(cpfInvalido);
+    }
+  });
 });
