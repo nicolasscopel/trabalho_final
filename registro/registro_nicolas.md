@@ -310,3 +310,31 @@
 - **O que eu tive de refazer ou corrigir:** Atualizar manualmente a `TEST_DATABASE_URL` no arquivo local `app/.env` no painel do Neon, pois a credencial da branch `teste` configurada na Semana 2 não autenticava mais.
 - **Onde travei / o que precisei aprender:** O único bloqueio foi a credencial expirada/desatualizada do `TEST_DATABASE_URL` na branch `teste` do Neon (`password authentication failed for user 'neondb_owner'`) ao rodar `npm test` após uma semana sem tocar no ambiente local.
 - **O que surpreendeu:** Como `Cpf.calcularDigito` e o helper `cpfFicticio` já estavam bem isolados desde a Etapa 2, pagar a dívida técnica levou menos da metade do tempo estimado sem quebrar nenhuma regra existente.
+
+---
+
+## Etapa 7 — Correção de nome cadastrado e certificado consolidado (Semana 3 — Parte 2)
+**Data:** 2026-12-02  
+**Hora inicial:** 08:41 (-03:00)  
+**Hora final:** _Em andamento_  
+**Harness / Modelo / Versão:** Antigravity CLI (`agy` v1.5.22) / Gemini 4 Carbon (Medium)  
+**Ambiente local:** `node v22.22.1`, `npm 9.2.0`
+
+### ANTES da etapa (commitar antes de rodar!)
+- **Previsão de tempo:** 1h00min
+- **Escopo da etapa (o que conta como "concluída"):**
+  1. Inspecionar previamente ("arqueologia do código") `Usuario.ts`, `UsuarioRepository.ts`, `InscricaoRepository.ts`, `CertificadoService.ts`, rotas (`auth.ts`, `coordenacao.ts`, `inscricoes.ts`) e páginas em `app/public/` antes de alterar o código;
+  2. Permitir corrigir o nome cadastrado (`usuarios.nome`) tanto pelo próprio participante na área autenticada quanto pela coordenação no painel de inscritos — preservando inscrições ativas e `presente = true`, e refletindo o novo nome imediatamente nos certificados emitidos;
+  3. Realizar ao menos um ajuste pontual **na mão (sem agente)** conforme o Passo 3.2 do guia, delegando o restante da implementação ao agente;
+  4. Evoluir a emissão de certificados para oferecer também o **certificado consolidado da Semana Acadêmica**, somando a carga horária de todas as atividades ativas com `presente = true` do participante (retornando `403` se não houver nenhuma presença confirmada), além de manter os certificados individuais por atividade e sem exibir CPF ou e-mail;
+  5. Cobrir as novas regras e controles de acesso com testes automatizados, mantendo toda a suíte (`npm test`) aprovada.
+- **O que vou delegar ao agente:** Apoio no mapeamento dos arquivos impactados, implementação das rotas HTTP, queries SQL nos repositórios, geração do PDF consolidado em `CertificadoService.ts`, controles de interface em `index.html`/`app.js` e `coordenacao.html`/`coordenacao.js`, e ampliação da suíte de testes.
+- **O que NÃO vou delegar:** Leitura prévia dos módulos afetados antes das mudanças, execução de uma alteração pontual feita manualmente (sem agente) para comparar a fluidez de manutenção, conferência de que a edição de nome não afeta `presente` nem abre brecha de autorização (IDOR) e inspeção do certificado consolidado gerado.
+- **Onde acho que vai dar problema:**
+  - Verificar se o nome do usuário fica armazenado apenas no banco ou também dentro do token/cookie de sessão assinada (`SessionService`), o que poderia deixar a UI desatualizada após editar o nome sem relogar;
+  - Na tela da coordenação (`coordenacao.js`), adicionar a edição de nome por inscrito sem quebrar o filtro de busca nem perder o estado da atividade selecionada;
+  - No `CertificadoService.ts`, diagramar o certificado consolidado listando múltiplas atividades e somando a carga horária em página única A4 paisagem sem estourar margens ou sobrepor textos;
+  - Garantir que a coordenação só edite nomes de participantes válidos e que um participante comum só consiga alterar o próprio nome e emitir o próprio certificado consolidado.
+
+### DEPOIS da etapa
+_Em andamento — será preenchido ao encerrar a etapa._
