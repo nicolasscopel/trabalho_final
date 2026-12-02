@@ -1,12 +1,13 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { InternalError } from '../../../src/domain/errors.js';
+import { InternalError, ValidationError } from '../../../src/domain/errors.js';
 import {
   CertificadoService,
   formatarCargaHoraria,
   formatarDataEmissao,
   formatarPeriodoAtividade,
   nomeArquivoCertificado,
+  nomeArquivoCertificadoConsolidado,
 } from '../../../src/services/CertificadoService.js';
 
 function contarPaginasPdf(pdf: Buffer): number {
@@ -44,6 +45,9 @@ describe('CertificadoService', () => {
     );
     expect(nomeArquivoCertificado('12345678-abcd-4000-8000-000000000000')).toBe(
       'certificado-12345678.pdf',
+    );
+    expect(nomeArquivoCertificadoConsolidado('abcdef12-3456-4000-8000-000000000000')).toBe(
+      'certificado-consolidado-abcdef12.pdf',
     );
   });
 
@@ -121,5 +125,42 @@ describe('CertificadoService', () => {
         cargaHorariaMinutos: 60,
       }),
     ).rejects.toBeInstanceOf(InternalError);
+  });
+
+  it('rejeita geração de certificado consolidado sem atividades e mantém página única com várias atividades', async () => {
+    const service = new CertificadoService();
+
+    await expect(
+      service.gerarPdfConsolidado({
+        usuarioId: '11111111-2222-4333-8444-555555555555',
+        participanteNome: 'Alice Fictícia',
+        atividades: [],
+        cargaHorariaTotalMinutos: 0,
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+
+    const nomeLongo =
+      'Helena Conceição Albuquerque de Vasconcelos e Bragança Fictícia dos Santos Silva '.slice(
+        0,
+        120,
+      );
+    const muitasAtividades = Array.from({ length: 8 }, (_, idx) => ({
+      titulo: `Atividade Acadêmica Intensiva ${idx + 1}: Arquitetura, Testes Automatizados, Concorrência e Manutenção de Sistemas Web`,
+      inicio: new Date(`2026-11-2${Math.min(idx + 3, 9)}T14:00:00-03:00`),
+      fim: new Date(`2026-11-2${Math.min(idx + 3, 9)}T16:00:00-03:00`),
+      cargaHorariaMinutos: 120,
+    }));
+
+    const pdf = await service.gerarPdfConsolidado({
+      usuarioId: '99999999-8888-4777-8666-555555555555',
+      participanteNome: nomeLongo,
+      atividades: muitasAtividades,
+      cargaHorariaTotalMinutos: 960,
+      emitidoEm: new Date('2026-12-02T10:00:00-03:00'),
+    });
+
+    expect(pdf.subarray(0, 5).toString('ascii')).toBe('%PDF-');
+    expect(pdf.subarray(-64).toString('ascii')).toContain('%%EOF');
+    expect(contarPaginasPdf(pdf)).toBe(1);
   });
 });

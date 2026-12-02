@@ -24,6 +24,7 @@ export type RepositorioAuth = Pick<
   | 'verificarEmailPorToken'
   | 'buscarPorId'
   | 'buscarPorCpfHash'
+  | 'atualizarNome'
 >;
 
 export interface DependenciasRotasAuth {
@@ -173,6 +174,19 @@ export function rotasAuth(deps: DependenciasRotasAuth): Router {
       throw new UnauthorizedError('Sessão inválida.');
     }
     res.json({ usuario: usuario.toPublico() });
+  });
+
+  router.patch('/me', autenticado, async (req, res) => {
+    const corpo = exigirObjeto(req.body);
+    const nome = Usuario.normalizarNome(corpo.nome);
+    const usuario = await deps.usuarioRepo.atualizarNome(req.usuarioSessao!.usuarioId, nome);
+    if (!usuario) {
+      throw new UnauthorizedError('Sessão inválida.');
+    }
+    res.json({
+      mensagem: 'Nome atualizado com sucesso.',
+      usuario: usuario.toPublico(),
+    });
   });
 
   return router;

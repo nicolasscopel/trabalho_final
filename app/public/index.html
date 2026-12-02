@@ -138,8 +138,30 @@
           </div>
           <div class="acoes">
             <span id="perfil-badge-verificado" class="badge"></span>
+            <button id="btn-editar-nome" type="button" class="btn-secundario">
+              Corrigir nome
+            </button>
           </div>
         </div>
+        <form id="form-editar-nome" class="oculto" style="margin-top: 0.85rem">
+          <label>
+            Nome completo (como sairá nos certificados)
+            <input
+              id="input-editar-nome"
+              name="nome"
+              type="text"
+              minlength="2"
+              maxlength="120"
+              required
+            />
+          </label>
+          <div class="acoes">
+            <button type="submit" class="btn-primario">Salvar novo nome</button>
+            <button id="btn-cancelar-editar-nome" type="button" class="btn-secundario">
+              Cancelar
+            </button>
+          </div>
+        </form>
       </section>
 
       <section class="card">
@@ -153,7 +175,25 @@
       </section>
 
       <section id="secao-minhas-inscricoes" class="card oculto">
-        <h2>Minhas Inscrições</h2>
+        <div
+          id="painel-certificado-consolidado"
+          class="atividade-item"
+          style="border: none; padding: 0 0 0.75rem"
+        >
+          <div>
+            <h2 style="margin: 0 0 0.2rem">Minhas Inscrições</h2>
+            <p id="resumo-certificado-consolidado" class="meta" style="margin: 0"></p>
+          </div>
+          <div class="acoes">
+            <button
+              id="btn-certificado-consolidado"
+              type="button"
+              class="btn-sucesso oculto"
+            >
+              Certificado consolidado (PDF)
+            </button>
+          </div>
+        </div>
         <div id="lista-minhas-inscricoes" class="lista-atividades"></div>
       </section>
     </main>

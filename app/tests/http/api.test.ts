@@ -13,6 +13,7 @@ import {
 import { Inscricao } from '../../src/domain/Inscricao.js';
 import { type Papel, Usuario } from '../../src/domain/Usuario.js';
 import type {
+  DadosCertificadoConsolidado,
   DadosCertificadoInscricao,
   InscricaoComAtividade,
   InscritoCoordenacao,
@@ -104,6 +105,14 @@ function criarRepositoriosEmMemoria(): {
           if (u.cpfHash === cpfHash) return u;
         }
         return null;
+      },
+
+      async atualizarNome(id: string, novoNome: string) {
+        const atual = usuarios.get(id);
+        if (!atual) return null;
+        const atualizado = atual.alterarNome(novoNome);
+        usuarios.set(id, atualizado);
+        return atualizado;
       },
     },
 
@@ -270,6 +279,27 @@ function criarRepositoriosEmMemoria(): {
           inscricao: ins,
           atividade: a,
           participanteNome: u.nome,
+        };
+      },
+
+      async buscarDadosCertificadoConsolidado(
+        usuarioId: string,
+      ): Promise<DadosCertificadoConsolidado | null> {
+        const u = usuarios.get(usuarioId);
+        if (!u) return null;
+        const atividadesPresentes = [...inscricoes.values()]
+          .filter((i) => i.usuarioId === usuarioId && i.podeEmitirCertificado)
+          .map((i) => atividades.get(i.atividadeId)!)
+          .sort((a, b) => a.inicio.getTime() - b.inicio.getTime());
+        const cargaHorariaTotalMinutos = atividadesPresentes.reduce(
+          (soma, a) => soma + a.cargaHorariaMinutos,
+          0,
+        );
+        return {
+          usuarioId,
+          participanteNome: u.nome,
+          atividadesPresentes,
+          cargaHorariaTotalMinutos,
         };
       },
     },
@@ -636,5 +666,136 @@ describe('API da Semana Acadêmica (Passo 2.2)', () => {
       expect(login.status).toBe(401);
       expect(JSON.stringify(login.body)).not.toContain(cpfInvalido);
     }
+  });
+
+  it('permite corrigir nome pelo participante e pela coordenação sem perder presença e emite certificado consolidado', async () => {
+    const { app, enviadorEmail, cpfCoord } = await montarAmbienteTeste('development');
+
+    const agenteCoord = request.agent(app);
+    const loginCoord = await agenteCoord
+      .post('/api/auth/login')
+      .send({ cpf: cpfCoord, senha: 'SenhaCoord123' });
+    const coordId = loginCoord.body.usuario.id as string;
+
+    const atv1 = await agenteCoord.post('/api/coordenacao/atividades').send({
+      titulo: 'Palestra Abertura Semana 3',
+      inicio: '2026-12-03T09:00:00-03:00',
+      fim: '2026-12-03T10:30:00-03:00',
+      cargaHorariaMinutos: 90,
+      vagas: 20,
+    });
+    const atv2 = await agenteCoord.post('/api/coordenacao/atividades').send({
+      titulo: 'Oficina Manutenção Semana 3',
+      inicio: '2026-12-03T14:00:00-03:00',
+      fim: '2026-12-03T16:00:00-03:00',
+      cargaHorariaMinutos: 120,
+      vagas: 20,
+    });
+    const atv3 = await agenteCoord.post('/api/coordenacao/atividades').send({
+      titulo: 'Painel Encerramento Sem Presença',
+      inicio: '2026-12-03T19:00:00-03:00',
+      fim: '2026-12-03T20:00:00-03:00',
+      cargaHorariaMinutos: 60,
+      vagas: 20,
+    });
+
+    const cpfElena = cpfFicticio('717273747');
+    await request(app).post('/api/auth/cadastro').send({
+      nome: 'Elena Nome Com Erro',
+      email: 'elena.ficticia@exemplo.local',
+      cpf: cpfElena,
+      senha: 'SenhaSegura123',
+    });
+    const msg = enviadorEmail.ultimaPara('elena.ficticia@exemplo.local')!;
+    await request(app).post('/api/auth/verificar-email').send({ token: msg.token });
+
+    const agenteElena = request.agent(app);
+    const loginElena = await agenteElena
+      .post('/api/auth/login')
+      .send({ cpf: cpfElena, senha: 'SenhaSegura123' });
+    const elenaId = loginElena.body.usuario.id as string;
+
+    const i1 = await agenteElena
+      .post('/api/inscricoes')
+      .send({ atividadeId: atv1.body.atividade.id });
+    const i2 = await agenteElena
+      .post('/api/inscricoes')
+      .send({ atividadeId: atv2.body.atividade.id });
+    await agenteElena.post('/api/inscricoes').send({ atividadeId: atv3.body.atividade.id });
+
+    // Sem nenhuma presença confirmada, o certificado consolidado deve ser negado (403).
+    const consolidadoSemPresenca = await agenteElena.get('/api/inscricoes/certificado-consolidado');
+    expect(consolidadoSemPresenca.status).toBe(403);
+
+    // Coordenação confirma presença nas atividades 1 e 2 (90 + 120 = 210 min).
+    await agenteCoord
+      .patch(`/api/coordenacao/inscricoes/${i1.body.inscricao.id}/presenca`)
+      .send({ presente: true });
+    await agenteCoord
+      .patch(`/api/coordenacao/inscricoes/${i2.body.inscricao.id}/presenca`)
+      .send({ presente: true });
+
+    // 1) Participante corrige o próprio nome em PATCH /api/auth/me (normalizando espaços).
+    const semSessao = await request(app).patch('/api/auth/me').send({ nome: 'Outro Nome' });
+    expect(semSessao.status).toBe(401);
+
+    const nomeInvalido = await agenteElena.patch('/api/auth/me').send({ nome: 'A' });
+    expect(nomeInvalido.status).toBe(400);
+
+    const editProprio = await agenteElena
+      .patch('/api/auth/me')
+      .send({ nome: '  Elena   Cristina  Fictícia ' });
+    expect(editProprio.status).toBe(200);
+    expect(editProprio.body.usuario.nome).toBe('Elena Cristina Fictícia');
+
+    const meAtualizado = await agenteElena.get('/api/auth/me');
+    expect(meAtualizado.body.usuario.nome).toBe('Elena Cristina Fictícia');
+
+    // Participante comum não pode usar a rota da coordenação (403).
+    const proibidoCoord = await agenteElena
+      .patch(`/api/coordenacao/usuarios/${elenaId}/nome`)
+      .send({ nome: 'Tentativa Indevida' });
+    expect(proibidoCoord.status).toBe(403);
+
+    // Coordenação não pode alterar nome de conta de coordenação por este painel (403) e recebe 404 se inexistente.
+    const alterarCoord = await agenteCoord
+      .patch(`/api/coordenacao/usuarios/${coordId}/nome`)
+      .send({ nome: 'Coord Renomeada' });
+    expect(alterarCoord.status).toBe(403);
+
+    const usuarioInexistente = await agenteCoord
+      .patch(`/api/coordenacao/usuarios/${randomUUID()}/nome`)
+      .send({ nome: 'Inexistente' });
+    expect(usuarioInexistente.status).toBe(404);
+
+    // 2) Coordenação corrige novamente o nome pelo painel sem perder presenças confirmadas.
+    const editPelaCoord = await agenteCoord
+      .patch(`/api/coordenacao/usuarios/${elenaId}/nome`)
+      .send({ nome: 'Elena Cristina Fictícia de Souza' });
+    expect(editPelaCoord.status).toBe(200);
+    expect(editPelaCoord.body.usuario.nome).toBe('Elena Cristina Fictícia de Souza');
+
+    const inscritosAtv1 = await agenteCoord.get(
+      `/api/coordenacao/atividades/${atv1.body.atividade.id}/inscritos`,
+    );
+    expect(inscritosAtv1.body.inscritos).toHaveLength(1);
+    expect(inscritosAtv1.body.inscritos[0].nome).toBe('Elena Cristina Fictícia de Souza');
+    expect(inscritosAtv1.body.inscritos[0].presente).toBe(true);
+
+    // 3) Emite certificado consolidado em PDF válido sem expor CPF nem e-mail.
+    const certConsolidado = await agenteElena
+      .get('/api/inscricoes/certificado-consolidado')
+      .buffer(true);
+    expect(certConsolidado.status).toBe(200);
+    expect(certConsolidado.headers['content-type']).toContain('application/pdf');
+    expect(certConsolidado.headers['content-disposition']).toMatch(
+      /^attachment; filename="certificado-consolidado-[0-9a-f]{8}\.pdf"$/,
+    );
+    expect(certConsolidado.headers['cache-control']).toBe('no-store');
+    expect(Buffer.isBuffer(certConsolidado.body)).toBe(true);
+    const pdfBytes = certConsolidado.body as Buffer;
+    expect(pdfBytes.subarray(0, 5).toString('ascii')).toBe('%PDF-');
+    expect(pdfBytes.toString('latin1')).not.toContain(cpfElena);
+    expect(pdfBytes.toString('latin1')).not.toContain('elena.ficticia@exemplo.local');
   });
 });

@@ -28,6 +28,12 @@ const tabVerificar = document.getElementById('tab-verificar');
 const inputCadastroCpf = document.getElementById('input-cadastro-cpf');
 const btnGerarCpfFicticio = document.getElementById('btn-gerar-cpf-ficticio');
 const dicaCpfFicticio = document.getElementById('dica-cpf-ficticio');
+const btnEditarNome = document.getElementById('btn-editar-nome');
+const formEditarNome = document.getElementById('form-editar-nome');
+const inputEditarNome = document.getElementById('input-editar-nome');
+const btnCancelarEditarNome = document.getElementById('btn-cancelar-editar-nome');
+const elResumoConsolidado = document.getElementById('resumo-certificado-consolidado');
+const btnCertConsolidado = document.getElementById('btn-certificado-consolidado');
 
 function calcularDigitoCpf(base) {
   const pesoInicial = base.length + 1;
@@ -129,6 +135,7 @@ function renderizarPerfil() {
     elSecaoPerfil.classList.add('oculto');
     elSecaoMinhas.classList.add('oculto');
     elBtnSair.classList.add('oculto');
+    formEditarNome.classList.add('oculto');
     elNavUsuario.textContent = '';
     return;
   }
@@ -224,6 +231,23 @@ function renderizarAtividades() {
 function renderizarMinhasInscricoes() {
   elListaMinhas.replaceChildren();
   if (!estado.usuario) return;
+
+  const confirmadas = estado.minhasInscricoes.filter(
+    (ins) => ins.status === 'ativa' && ins.presente,
+  );
+  const minutosConfirmados = confirmadas.reduce(
+    (soma, ins) => soma + (ins.atividade?.cargaHorariaMinutos || 0),
+    0,
+  );
+
+  if (confirmadas.length > 0) {
+    elResumoConsolidado.textContent = `Presença confirmada em ${confirmadas.length} ${confirmadas.length === 1 ? 'atividade' : 'atividades'} • Carga horária acumulada: ${formatarCarga(minutosConfirmados)}`;
+    btnCertConsolidado.classList.remove('oculto');
+  } else {
+    elResumoConsolidado.textContent =
+      'O certificado consolidado será liberado assim que houver ao menos 1 presença confirmada.';
+    btnCertConsolidado.classList.add('oculto');
+  }
 
   if (estado.minhasInscricoes.length === 0) {
     const p = document.createElement('p');
@@ -337,14 +361,14 @@ function extrairNomeArquivo(cabecalho, fallback) {
   return match?.[1] || fallback;
 }
 
-async function baixarCertificado(inscricaoId, botao) {
+async function baixarPdfAutenticado(url, fallbackNomeArquivo, mensagemSucesso, botao) {
   limparMensagem();
   const textoOriginal = botao.textContent;
   botao.disabled = true;
   botao.textContent = 'Gerando PDF...';
 
   try {
-    const resp = await fetch(`/api/inscricoes/${encodeURIComponent(inscricaoId)}/certificado`, {
+    const resp = await fetch(url, {
       credentials: 'same-origin',
     });
     if (!resp.ok) {
@@ -353,24 +377,43 @@ async function baixarCertificado(inscricaoId, botao) {
     }
 
     const blob = await resp.blob();
-    const url = URL.createObjectURL(blob);
+    const objetoUrl = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    link.href = url;
+    link.href = objetoUrl;
     link.download = extrairNomeArquivo(
       resp.headers.get('Content-Disposition'),
-      `certificado-${inscricaoId.slice(0, 8)}.pdf`,
+      fallbackNomeArquivo,
     );
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
-    mostrarMensagem('Certificado em PDF gerado com sucesso.');
+    URL.revokeObjectURL(objetoUrl);
+    mostrarMensagem(mensagemSucesso);
   } catch (erro) {
     mostrarMensagem(erro.message, 'erro');
   } finally {
     botao.disabled = false;
     botao.textContent = textoOriginal;
   }
+}
+
+async function baixarCertificado(inscricaoId, botao) {
+  await baixarPdfAutenticado(
+    `/api/inscricoes/${encodeURIComponent(inscricaoId)}/certificado`,
+    `certificado-${inscricaoId.slice(0, 8)}.pdf`,
+    'Certificado em PDF gerado com sucesso.',
+    botao,
+  );
+}
+
+async function baixarCertificadoConsolidado(botao) {
+  const prefixoUsuario = (estado.usuario?.id || 'participante').slice(0, 8);
+  await baixarPdfAutenticado(
+    '/api/inscricoes/certificado-consolidado',
+    `certificado-consolidado-${prefixoUsuario}.pdf`,
+    'Certificado consolidado em PDF gerado com sucesso.',
+    botao,
+  );
 }
 
 tabEntrar.addEventListener('click', () => selecionarAba('entrar'));
@@ -484,6 +527,39 @@ elBtnSair.addEventListener('click', async () => {
   estado.minhasInscricoes = [];
   mostrarMensagem('Você saiu da sua conta.');
   await carregarTudo();
+});
+
+btnEditarNome.addEventListener('click', () => {
+  if (!estado.usuario) return;
+  inputEditarNome.value = estado.usuario.nome;
+  formEditarNome.classList.remove('oculto');
+  inputEditarNome.focus();
+  inputEditarNome.select();
+});
+
+btnCancelarEditarNome.addEventListener('click', () => {
+  formEditarNome.classList.add('oculto');
+});
+
+formEditarNome.addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  limparMensagem();
+  const fd = new FormData(formEditarNome);
+  try {
+    const dados = await api('/api/auth/me', {
+      method: 'PATCH',
+      body: JSON.stringify({ nome: String(fd.get('nome') || '') }),
+    });
+    formEditarNome.classList.add('oculto');
+    mostrarMensagem(dados.mensagem || 'Nome atualizado com sucesso.');
+    await carregarTudo();
+  } catch (erro) {
+    mostrarMensagem(erro.message, 'erro');
+  }
+});
+
+btnCertConsolidado.addEventListener('click', () => {
+  void baixarCertificadoConsolidado(btnCertConsolidado);
 });
 
 document.getElementById('btn-atualizar-atividades').addEventListener('click', () => void carregarTudo());

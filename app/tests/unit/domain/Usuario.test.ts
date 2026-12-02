@@ -58,4 +58,15 @@ describe('Usuario', () => {
     expect(json).not.toContain(base.cpfHash);
     expect(json).not.toContain('scrypt$');
   });
+
+  it('altera o nome normalizando espaços sem mutar a instância original', () => {
+    const original = Usuario.restaurar({ ...base, emailVerificado: true });
+    const atualizado = original.alterarNome('  Maria   Clara   Fictícia ');
+
+    expect(atualizado.nome).toBe('Maria Clara Fictícia');
+    expect(original.nome).toBe('Maria Fictícia da Silva');
+    expect(atualizado.id).toBe(original.id);
+    expect(atualizado.emailVerificado).toBe(true);
+    expect(() => original.alterarNome('X')).toThrow(ValidationError);
+  });
 });

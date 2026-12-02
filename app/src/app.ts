@@ -115,6 +115,7 @@ export function createApp(deps: DependenciasApp = {}): Express {
       rotasCoordenacao({
         atividadeRepo: repos.atividades,
         inscricaoRepo: repos.inscricoes,
+        usuarioRepo: repos.usuarios,
         sessionService: deps.sessionService,
       }),
     );

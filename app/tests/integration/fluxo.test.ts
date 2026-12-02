@@ -250,4 +250,61 @@ describe.skipIf(!url)('repositórios e concorrência (integração Postgres)', (
     expect(await atividadeRepo.buscarPorId(atividade.id)).toBeNull();
     await expect(atividadeRepo.excluir(atividade.id)).rejects.toBeInstanceOf(NotFoundError);
   });
+
+  it('atualiza nome sem perder presença e soma carga horária no certificado consolidado', async () => {
+    const usuario = await criarParticipanteVerificado('500000001');
+
+    const atvManha = await atividadeRepo.criar({
+      titulo: 'Palestra Manhã Consolidada',
+      descricao: null,
+      inicio: new Date('2026-12-03T09:00:00-03:00'),
+      fim: new Date('2026-12-03T10:30:00-03:00'),
+      cargaHorariaMinutos: 90,
+      vagas: 10,
+    });
+    const atvTarde = await atividadeRepo.criar({
+      titulo: 'Oficina Tarde Consolidada',
+      descricao: null,
+      inicio: new Date('2026-12-03T14:00:00-03:00'),
+      fim: new Date('2026-12-03T16:00:00-03:00'),
+      cargaHorariaMinutos: 120,
+      vagas: 10,
+    });
+    const atvSemPresenca = await atividadeRepo.criar({
+      titulo: 'Mesa Redonda Sem Presença',
+      descricao: null,
+      inicio: new Date('2026-12-03T19:00:00-03:00'),
+      fim: new Date('2026-12-03T20:00:00-03:00'),
+      cargaHorariaMinutos: 60,
+      vagas: 10,
+    });
+
+    const i1 = await inscricaoRepo.inscreverAtomicamente(usuario.id, atvManha.id);
+    const i2 = await inscricaoRepo.inscreverAtomicamente(usuario.id, atvTarde.id);
+    await inscricaoRepo.inscreverAtomicamente(usuario.id, atvSemPresenca.id);
+
+    await inscricaoRepo.atualizarPresenca(i1.inscricao.id, true);
+    await inscricaoRepo.atualizarPresenca(i2.inscricao.id, true);
+
+    const renomeado = await usuarioRepo.atualizarNome(
+      usuario.id,
+      '  Participante   Nome Corrigido Fictício  ',
+    );
+    expect(renomeado?.nome).toBe('Participante Nome Corrigido Fictício');
+
+    const inscritosManha = await inscricaoRepo.listarPorAtividade(atvManha.id);
+    expect(inscritosManha[0]?.nome).toBe('Participante Nome Corrigido Fictício');
+    expect(inscritosManha[0]?.presente).toBe(true);
+
+    const dadosIndiv = await inscricaoRepo.buscarDadosCertificado(i1.inscricao.id);
+    expect(dadosIndiv?.participanteNome).toBe('Participante Nome Corrigido Fictício');
+
+    const dadosConsolidado = await inscricaoRepo.buscarDadosCertificadoConsolidado(usuario.id);
+    expect(dadosConsolidado?.participanteNome).toBe('Participante Nome Corrigido Fictício');
+    expect(dadosConsolidado?.atividadesPresentes.map((a) => a.titulo)).toEqual([
+      'Palestra Manhã Consolidada',
+      'Oficina Tarde Consolidada',
+    ]);
+    expect(dadosConsolidado?.cargaHorariaTotalMinutos).toBe(210);
+  });
 });

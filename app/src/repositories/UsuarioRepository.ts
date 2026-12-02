@@ -135,4 +135,16 @@ export class UsuarioRepository {
     );
     return rows[0] ? mapearUsuario(rows[0]) : null;
   }
+
+  async atualizarNome(id: string, novoNome: string): Promise<Usuario | null> {
+    const nomeNormalizado = Usuario.normalizarNome(novoNome);
+    const { rows } = await this.db.query<LinhaUsuario>(
+      `UPDATE usuarios
+          SET nome = $2
+        WHERE id = $1
+        RETURNING ${COLUNAS_USUARIO}`,
+      [id, nomeNormalizado],
+    );
+    return rows[0] ? mapearUsuario(rows[0]) : null;
+  }
 }

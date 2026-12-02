@@ -44,6 +44,13 @@ export interface DadosCertificadoInscricao extends InscricaoComAtividade {
   participanteNome: string;
 }
 
+export interface DadosCertificadoConsolidado {
+  usuarioId: string;
+  participanteNome: string;
+  atividadesPresentes: Atividade[];
+  cargaHorariaTotalMinutos: number;
+}
+
 export interface InscritoCoordenacao {
   inscricaoId: string;
   usuarioId: string;
@@ -365,6 +372,46 @@ export class InscricaoRepository {
         vagas_ocupadas: r.atividade_vagas_ocupadas,
       }),
       participanteNome: Usuario.normalizarNome(r.usuario_nome),
+    };
+  }
+
+  /**
+   * Reúne as atividades ativas com presença confirmada de um usuário para o
+   * certificado consolidado da Semana Acadêmica, sem expor CPF hash nem e-mail.
+   */
+  async buscarDadosCertificadoConsolidado(
+    usuarioId: string,
+  ): Promise<DadosCertificadoConsolidado | null> {
+    const { rows: usuarios } = await this.db.query<{ nome: string }>(
+      'SELECT nome FROM usuarios WHERE id = $1',
+      [usuarioId],
+    );
+    const usuario = usuarios[0];
+    if (!usuario) return null;
+
+    const { rows } = await this.db.query<LinhaAtividade>(
+      `SELECT a.id, a.titulo, a.descricao, a.inicio, a.fim,
+              a.carga_horaria_minutos, a.vagas, a.vagas_ocupadas
+         FROM inscricoes i
+         JOIN atividades a ON a.id = i.atividade_id
+        WHERE i.usuario_id = $1
+          AND i.status = 'ativa'
+          AND i.presente = true
+        ORDER BY a.inicio ASC`,
+      [usuarioId],
+    );
+
+    const atividadesPresentes = rows.map(mapearAtividade);
+    const cargaHorariaTotalMinutos = atividadesPresentes.reduce(
+      (soma, item) => soma + item.cargaHorariaMinutos,
+      0,
+    );
+
+    return {
+      usuarioId,
+      participanteNome: Usuario.normalizarNome(usuario.nome),
+      atividadesPresentes,
+      cargaHorariaTotalMinutos,
     };
   }
 }

@@ -316,7 +316,7 @@
 ## Etapa 7 — Correção de nome cadastrado e certificado consolidado (Semana 3 — Parte 2)
 **Data:** 2026-12-02  
 **Hora inicial:** 08:41 (-03:00)  
-**Hora final:** _Em andamento_  
+**Hora final:** 19:48 (-03:00) *(08:41–09:07 + retomada 19:36–19:48)*  
 **Harness / Modelo / Versão:** Antigravity CLI (`agy` v1.5.22) / Gemini 4 Carbon (Medium)  
 **Ambiente local:** `node v22.22.1`, `npm 9.2.0`
 
@@ -337,4 +337,15 @@
   - Garantir que a coordenação só edite nomes de participantes válidos e que um participante comum só consiga alterar o próprio nome e emitir o próprio certificado consolidado.
 
 ### DEPOIS da etapa
-_Em andamento — será preenchido ao encerrar a etapa._
+- **Hora de encerramento da etapa:** 19:48 (-03:00)
+- **Tempo real gasto:** 38min efetivos (26min pela manhã das 08:41 às 09:07 + 12min na retomada das 19:36 às 19:48 — diferença de -22min em relação à previsão de 1h00min)
+- **Gasto com modelo:** ~259k tokens acumulados nas duas janelas (`~134k` na sessão da manhã + `~125k` na retomada à noite) — R$ 0,00 / US$ 0,00 extras (uso dentro da cota inclusa no Antigravity CLI)
+- **O que descobri ao reler o código da Semana 2 antes de mexer:**
+  - O cookie assinado `sa_sessao` (`SessionService.ts`) guarda apenas `{ sub: usuario.id, papel, exp }` — não armazena o nome. Como `GET /api/auth/me` e as queries de certificado leem `usuarios.nome` direto no banco, alterar o nome reflete imediatamente na UI e nos PDFs sem precisar refazer login;
+  - `usuarios.nome` é totalmente independente de `inscricoes.presente` (ligados apenas por `usuario_id`), garantindo que corrigir o nome preserva todas as inscrições ativas e presenças já confirmadas;
+  - Em `CertificadoService.ts`, o rodapé de assinatura fica em posição vertical fixa (`altura - 140` no A4 paisagem), exigindo limitar/resumir a listagem de atividades no certificado consolidado (máximo de 5 itens listados com resumo das excedentes e fonte adaptativa) para manter página única sem sobrepor texto;
+  - `rotasCoordenacao` (`coordenacao.ts` e `app.ts`) recebia apenas `atividadeRepo` e `inscricaoRepo`, sendo necessário injetar também `usuarioRepo` para permitir a correção de nome pelo painel da coordenação (restrita a contas com `papel === 'participante'`).
+- **O que o agente fez e eu aceitei direto:** Implementação de `Usuario.alterarNome`, `UsuarioRepository.atualizarNome`, `InscricaoRepository.buscarDadosCertificadoConsolidado`, geração de PDF consolidado em `CertificadoService.ts`, rotas `PATCH /api/auth/me`, `PATCH /api/coordenacao/usuarios/:usuarioId/nome` e `GET /api/inscricoes/certificado-consolidado`, controles inline em `index.html`/`app.js` e `coordenacao.js`, e ampliação da suíte para `14/14` arquivos e `109/109` testes aprovados.
+- **O que eu tive de refazer ou corrigir:** Retomar a sessão à noite após ter fechado o terminal acidentalmente às 09:07 enquanto o agente ainda editava `app.js` e os arquivos de teste (`api.test.ts` havia ficado sem os métodos novos no repositório em memória e `app.js` sem os `addEventListener`s finais).
+- **Onde travei / o que precisei aprender:** Na tentativa de fazer a alteração manual do Passo 3.2 em `Usuario.ts` e `UsuarioRepository.ts`, travei nas convenções criadas pelo agente na Semana 2 (construtor privado em `Usuario` exigindo instanciar via `new Usuario({ ...this.props, ... })` ou `Usuario.restaurar`, além da tipagem genérica `this.db.query<LinhaUsuario>` com `RETURNING ${COLUNAS_USUARIO}` e `mapearUsuario`), precisando pedir que o agente implementasse essa parte explicando cada conexão.
+- **O que surpreendeu:** Apesar de ter sido rápido para o agente estender o sistema em 12 arquivos, tentar editar manualmente um código que eu mesmo havia aceitado na Semana 2 evidenciou na prática a diferença entre *ver os testes passando* e *ter fluência imediata nas abstrações internas* para alterar o código sem assistência.

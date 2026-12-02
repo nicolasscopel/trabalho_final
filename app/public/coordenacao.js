@@ -182,7 +182,7 @@ async function carregarInscritos() {
     const tr = document.createElement('tr');
 
     const tdNome = document.createElement('td');
-    tdNome.textContent = item.nome;
+    renderizarCelulaNomeInscrito(tdNome, item);
 
     const tdEmail = document.createElement('td');
     tdEmail.textContent = item.email;
@@ -204,6 +204,84 @@ async function carregarInscritos() {
     tr.append(tdNome, tdEmail, tdPresenca, tdAcao);
     tbody.appendChild(tr);
   }
+}
+
+function renderizarCelulaNomeInscrito(tdNome, item) {
+  tdNome.replaceChildren();
+
+  const wrapper = document.createElement('div');
+  wrapper.style.display = 'flex';
+  wrapper.style.alignItems = 'center';
+  wrapper.style.gap = '0.5rem';
+  wrapper.style.flexWrap = 'wrap';
+
+  const spanNome = document.createElement('span');
+  spanNome.textContent = item.nome;
+
+  const btnEditar = document.createElement('button');
+  btnEditar.type = 'button';
+  btnEditar.className = 'btn-secundario';
+  btnEditar.style.padding = '0.2rem 0.55rem';
+  btnEditar.style.fontSize = '0.8rem';
+  btnEditar.textContent = 'Corrigir nome';
+  btnEditar.addEventListener('click', () => abrirEdicaoNomeInscrito(tdNome, item));
+
+  wrapper.append(spanNome, btnEditar);
+  tdNome.appendChild(wrapper);
+}
+
+function abrirEdicaoNomeInscrito(tdNome, item) {
+  tdNome.replaceChildren();
+
+  const form = document.createElement('form');
+  form.style.display = 'flex';
+  form.style.gap = '0.4rem';
+  form.style.alignItems = 'center';
+  form.style.flexWrap = 'wrap';
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = item.nome;
+  input.minLength = 2;
+  input.maxLength = 120;
+  input.required = true;
+  input.style.minWidth = '180px';
+
+  const btnSalvar = document.createElement('button');
+  btnSalvar.type = 'submit';
+  btnSalvar.className = 'btn-primario';
+  btnSalvar.style.padding = '0.25rem 0.6rem';
+  btnSalvar.style.fontSize = '0.8rem';
+  btnSalvar.textContent = 'Salvar';
+
+  const btnCancelar = document.createElement('button');
+  btnCancelar.type = 'button';
+  btnCancelar.className = 'btn-secundario';
+  btnCancelar.style.padding = '0.25rem 0.6rem';
+  btnCancelar.style.fontSize = '0.8rem';
+  btnCancelar.textContent = 'Cancelar';
+  btnCancelar.addEventListener('click', () => renderizarCelulaNomeInscrito(tdNome, item));
+
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    btnSalvar.disabled = true;
+    try {
+      await api(`/api/coordenacao/usuarios/${encodeURIComponent(item.usuarioId)}/nome`, {
+        method: 'PATCH',
+        body: JSON.stringify({ nome: input.value }),
+      });
+      mostrarMsg('Nome do participante atualizado (inscrições e presenças preservadas).');
+      await carregarInscritos();
+    } catch (erro) {
+      btnSalvar.disabled = false;
+      mostrarMsg(erro.message, 'erro');
+    }
+  });
+
+  form.append(input, btnSalvar, btnCancelar);
+  tdNome.appendChild(form);
+  input.focus();
+  input.select();
 }
 
 async function alternarPresenca(inscricaoId, presente) {

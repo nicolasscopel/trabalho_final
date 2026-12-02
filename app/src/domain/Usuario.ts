@@ -47,6 +47,14 @@ export class Usuario {
     return normalizado;
   }
 
+  /** Retorna uma nova instância com o nome normalizado, mantendo os demais atributos intactos. */
+  alterarNome(novoNome: unknown): Usuario {
+    return new Usuario({
+      ...this.props,
+      nome: Usuario.normalizarNome(novoNome),
+    });
+  }
+
   get id(): string {
     return this.props.id;
   }

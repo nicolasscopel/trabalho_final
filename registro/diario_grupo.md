@@ -17,6 +17,7 @@
 | 2026-11-25 | Nícolas | Antigravity CLI / Gemini 4 Hydrogen (XHigh) | R$ 0,00 / US$ 0,00 extras (159k tokens) | 540.7k tokens + limite Opus 5.5 (R$ 0,00 / US$ 0,00) | Etapa 4 (Passo 2.3): geração de certificado em PDF (`PDFKit`) |
 | 2026-11-25 | Nícolas | Antigravity CLI / Gemini 4 Hydrogen (XHigh) | R$ 0,00 / US$ 0,00 extras (98k tokens; 257k acum. na janela) | 638.7k tokens + limite Opus 5.5 (R$ 0,00 / US$ 0,00) | Etapa 5 (Passo 2.4): deploy na Vercel, correção `coordenacao.js` e CPF fictício |
 | 2026-12-01 | Nícolas | Antigravity CLI (`agy` v1.5.21) / Gemini 4 Carbon (Medium) | R$ 0,00 / US$ 0,00 extras (152k tokens) | 790.7k tokens + limite Opus 5.5 (R$ 0,00 / US$ 0,00) | Semana 3 — Etapa 6: revisão dos registros, reativação do módulo 11 em `Cpf.ts`, gerador fictício na UI e 100 testes |
+| 2026-12-02 | Nícolas | Antigravity CLI (`agy` v1.5.22) / Gemini 4 Carbon (Medium) | R$ 0,00 / US$ 0,00 extras (~259k tokens em 2 sessões) | 1049.7k tokens + limite Opus 5.5 (R$ 0,00 / US$ 0,00) | Semana 3 — Etapa 7: correção de nome (participante e coordenação), certificado consolidado em PDF e 109 testes |
 
 ---
 
