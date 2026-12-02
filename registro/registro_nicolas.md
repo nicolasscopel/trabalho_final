@@ -349,3 +349,30 @@
 - **O que eu tive de refazer ou corrigir:** Retomar a sessão à noite após ter fechado o terminal acidentalmente às 09:07 enquanto o agente ainda editava `app.js` e os arquivos de teste (`api.test.ts` havia ficado sem os métodos novos no repositório em memória e `app.js` sem os `addEventListener`s finais).
 - **Onde travei / o que precisei aprender:** Na tentativa de fazer a alteração manual do Passo 3.2 em `Usuario.ts` e `UsuarioRepository.ts`, travei nas convenções criadas pelo agente na Semana 2 (construtor privado em `Usuario` exigindo instanciar via `new Usuario({ ...this.props, ... })` ou `Usuario.restaurar`, além da tipagem genérica `this.db.query<LinhaUsuario>` com `RETURNING ${COLUNAS_USUARIO}` e `mapearUsuario`), precisando pedir que o agente implementasse essa parte explicando cada conexão.
 - **O que surpreendeu:** Apesar de ter sido rápido para o agente estender o sistema em 12 arquivos, tentar editar manualmente um código que eu mesmo havia aceitado na Semana 2 evidenciou na prática a diferença entre *ver os testes passando* e *ter fluência imediata nas abstrações internas* para alterar o código sem assistência.
+
+---
+
+## Etapa 8 — Teste de carga HTTP (30 requisições simultâneas), auditoria sandbox e consolidação da Semana 3 (Semana 3 — Parte 3)
+**Data:** 2026-12-02  
+**Hora inicial:** 20:01 (-03:00)  
+**Hora final:** _Em andamento_  
+**Harness / Modelo / Versão:** Antigravity CLI (`agy` v1.5.22) / Gemini 4 Carbon (Medium)  
+**Ambiente local:** `node v22.22.1`, `npm 9.2.0`
+
+### ANTES da etapa (commitar antes de rodar!)
+- **Previsão de tempo:** 30min
+- **Escopo da etapa (o que conta como "concluída"):**
+  1. Inspecionar a implementação atual do modo *sandbox* (`env.ts`, `bootstrap.ts`, `auth.ts`, `EmailService.ts`), do *pool* de conexões (`Database.ts`) e das proteções de segurança/anti-IDOR nas rotas HTTP;
+  2. Criar e executar um **teste de carga HTTP real com 30 solicitações simultâneas** contra o Express conectado ao PostgreSQL da Neon (validando disputa concorrente por vagas via HTTP `POST /api/inscricoes`, choques simultâneos de horário e emissão concorrente de certificados em PDF, sem erros `5xx`, *deadlocks* ou *overbooking*);
+  3. Criar e executar testes de auditoria para `EXPOR_SANDBOX_VERIFICACAO` em produção (`false` por padrão ocultando tokens/URLs no cadastro e no reenvio; `true` expondo apenas na resposta imediata de quem detém os dados do cadastro ou CPF + senha, sem listagem pública) e garantias anti-IDOR/privacidade;
+  4. Preencher os 5 campos `"O que só entendi depois"` reservados nas Etapas 1 a 5 deste registro individual;
+  5. Consolidar o fechamento da Semana 3 em `registro/registro_nicolas.md` e `registro/diario_grupo.md`, mantendo toda a suíte (`npm test`) aprovada.
+- **O que vou delegar ao agente:** Execução integral da inspeção de código, criação e execução dos testes automatizados de carga HTTP (30 requisições simultâneas no Postgres) e de auditoria de segurança/*sandbox*, coleta das métricas reais e atualização estruturada dos registros individuais e do grupo.
+- **O que NÃO vou delegar:** Revisão final dos resultados e números consolidados da Semana 3 antes do `git push` e conferência das conclusões pessoais registradas nos campos `"O que só entendi depois"`.
+- **Onde acho que vai dar problema:**
+  - Diferença entre o limite do `pg.Pool` (`max`) e 30 requisições HTTP simultâneas batendo no Neon via rede: risco de fila/latência maior ou *timeout* do Vitest se o *pool* estiver subdimensionado ou se o `scrypt` consumir muita CPU durante a preparação das sessões;
+  - No reenvio de link de verificação (`POST /api/auth/reenviar-verificacao`), conferir se um terceiro sem a senha do usuário conseguiria extrair um link `sandboxVerificacao` quando `EXPOR_SANDBOX_VERIFICACAO=true`;
+  - Emissão simultânea de 30 PDFs em memória (`PDFKit`) podendo elevar tempo de resposta sob carga.
+
+### DEPOIS da etapa
+_Em andamento — será preenchido ao encerrar a etapa._
