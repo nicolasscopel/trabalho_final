@@ -18,6 +18,7 @@
 | 2026-11-25 | Nícolas | Antigravity CLI / Gemini 4 Hydrogen (XHigh) | R$ 0,00 / US$ 0,00 extras (98k tokens; 257k acum. na janela) | 638.7k tokens + limite Opus 5.5 (R$ 0,00 / US$ 0,00) | Etapa 5 (Passo 2.4): deploy na Vercel, correção `coordenacao.js` e CPF fictício |
 | 2026-12-01 | Nícolas | Antigravity CLI (`agy` v1.5.21) / Gemini 4 Carbon (Medium) | R$ 0,00 / US$ 0,00 extras (152k tokens) | 790.7k tokens + limite Opus 5.5 (R$ 0,00 / US$ 0,00) | Semana 3 — Etapa 6: revisão dos registros, reativação do módulo 11 em `Cpf.ts`, gerador fictício na UI e 100 testes |
 | 2026-12-02 | Nícolas | Antigravity CLI (`agy` v1.5.22) / Gemini 4 Carbon (Medium) | R$ 0,00 / US$ 0,00 extras (~259k tokens em 2 sessões) | 1049.7k tokens + limite Opus 5.5 (R$ 0,00 / US$ 0,00) | Semana 3 — Etapa 7: correção de nome (participante e coordenação), certificado consolidado em PDF e 109 testes |
+| 2026-12-02 | Nícolas | Antigravity CLI (`agy` v1.5.22) / Gemini 4 Carbon (Medium) | R$ 0,00 / US$ 0,00 extras (~65k tokens) | 1114.7k tokens + limite Opus 5.5 (R$ 0,00 / US$ 0,00) | Semana 3 — Etapa 8: teste de carga HTTP (30 simultâneas no Neon), auditoria sandbox e consolidação da Semana 3 (113 testes) |
 
 ---
 
@@ -58,9 +59,19 @@
 ---
 
 ## Semana 3 — Viver com o Sistema (Manutenção e Dívida Técnica)
-- [ ] **Problemas / pedidos simulados testados na Semana 3:** _Pendente_
-- [ ] **Principais descobertas ao tentar alterar o código da Semana 2:** _Pendente_
-- [ ] **Checkpoint da Semana 3 (em aula):** _Pendente_
+- [x] **Problemas / pedidos simulados testados na Semana 3:**
+  1. **Pagamento da dívida técnica do CPF (Etapa 6):** reativação do cálculo de dígitos verificadores (módulo 11) e bloqueio de dígitos repetidos em `Cpf.ts` (que haviam sido comentados no commit `ff7d705` durante a Etapa 5), somado ao botão *"Gerar fictício"* no cadastro e máscara/limite de 11 dígitos nos formularios (`cpfInput.js`);
+  2. **Correção de nome cadastrado sem perder presença (Etapa 7 — Cenário 1):** rotas `PATCH /api/auth/me` (participante) e `PATCH /api/coordenacao/usuarios/:usuarioId/nome` (coordenação) + edição inline nas duas telas, preservando inscrições ativas e `presente = true` e refletindo imediatamente nos PDFs;
+  3. **Certificado consolidado da Semana Acadêmica (Etapa 7 — Cenário 2):** rota `GET /api/inscricoes/certificado-consolidado` somando a carga horária de todas as atividades ativas com `presente = true` em página única A4 paisagem (bloqueando com `403` sem presença e sem expor CPF/e-mail);
+  4. **Teste de carga HTTP real com 30 requisições simultâneas e auditoria de segurança/*sandbox* (Etapa 8 — Cenários 3 e 4):** `30` `POST /api/inscricoes` simultâneos contra Express + Neon (`poolMax = 5`) concluídos em `1,20s` (`10` `201`, `20` `409`, `0` `5xx`), `30` emissões simultâneas de PDFs concluídas em `4,89s` (`30/30` `200 OK`, `0` `5xx`) e auditoria automatizada de `EXPOR_SANDBOX_VERIFICACAO` (*fail-closed* em produção e protegido por CPF + senha no reenvio).
+- [x] **Principais descobertas ao tentar alterar o código da Semana 2:**
+  - **Testes verdes ≠ fluência imediata para editar na mão:** ao tentar implementar manualmente a alteração do Passo 3.2 na Etapa 7, apareceu atrito imediato com as convenções internas criadas pelo agente na Semana 2 (`private constructor` + imutabilidade em `Usuario.ts` e mapeamento genérico `LinhaUsuario` em `UsuarioRepository.ts`);
+  - **Boas decisões invisíveis vs. restrições rígidas:** o cookie `sa_sessao` guardar apenas `{ sub, papel, exp }` facilitou refletir o novo nome na hora sem relogar, enquanto o rodapé fixo (`altura - 140`) em `CertificadoService.ts` exigiu truncamento e limite de 5 atividades listadas para o certificado consolidado caber em página única;
+  - **Causa raiz das dívidas da Etapa 5:** o bug de `ev.currentTarget.reset()` após `await` escapou na Semana 2 porque `supertest` não executa eventos de DOM no navegador, e comentar a validação de CPF na Etapa 5 era desnecessário porque o projeto já tinha `Cpf.calcularDigito` pronto bastando um gerador de CPF fictício na interface.
+- [ ] **Checkpoint da Semana 3 (em aula — resumo pronto para 2 minutos):**
+  - **Dívida técnica paga e evoluções:** reativação do módulo 11 de CPF + gerador fictício (`27min`), correção de nome sem perder presença + certificado consolidado (`38min`) e carga HTTP de 30 requisições simultâneas + auditoria *sandbox* (`10min`), elevando a suíte de `94` para `113` testes aprovados (`16` arquivos);
+  - **O que só entendemos na Semana 3:** diferença prática entre aceitar abstrações geradas pelo agente com testes passando na Semana 2 e precisar editá-las manualmente na Semana 3; impacto de `poolMax = 5` sob 30 requisições HTTP (`1,20s` SQL vs. `4,89s` gerando 30 PDFs);
+  - **Perguntas / observações em aula:** _Pendente de registro após apresentar o checkpoint._
 
 ---
 

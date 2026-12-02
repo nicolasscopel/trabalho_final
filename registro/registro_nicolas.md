@@ -65,7 +65,7 @@
 - **O que eu tive de refazer ou corrigir:** Conversei com o agente para entender quais seriam as estruturas de ferramentas disponíveis para uso e solicitei opções viáveis dentro do prazo disponível que entregassem o escopo combinado.
 - **Onde travei / o que precisei aprender:** Precisei compreender pontos técnicos levantados para atenção: *pooling* de conexões no Neon em ambiente *serverless*, empacotamento de fontes `.ttf` para o `PDFKit` na Vercel, distinção entre hash de senha e criptografia/minimização de CPF, e limites de *rate limit* em funções *serverless*.
 - **O que surpreendeu:** A estruturação geral do projeto, os comparativos apresentados e a visão do agente para funcionalidades e cuidados que eu não havia informado inicialmente.
-- **O que só entendi depois (preencher na Semana 3, se aplicável):** _Reservado para preenchimento durante as tarefas práticas da Semana 3._
+- **O que só entendi depois (preencher na Semana 3, se aplicável):** Na Etapa 1 escolhemos `DB_POOL_MAX = 5`, sessão *stateless* assinada e a meta de 30 requisições simultâneas de forma conceitual; só nas Etapas 7 e 8 entendi o efeito prático dessas escolhas em conjunto: guardar apenas `{ sub, papel, exp }` no cookie permitiu corrigir nomes no banco com reflexo imediato na UI e nos PDFs sem relogar, e o pool enxuto (`max: 5`, pensado para instâncias *serverless*) atendeu 30 requisições HTTP simultâneas sem `5xx` (`1,20s` nas inscrições e `4,89s` em 30 PDFs) porque o `pg.Pool` enfileira as conexões excedentes enquanto as transações `FOR UPDATE` são curtas.
 
 ---
 
@@ -123,7 +123,7 @@
 - **O que eu tive de refazer ou corrigir:** Preenchi localmente o `.env` com minhas chaves e verifiquei a estrutura gerada.
 - **Onde travei / o que precisei aprender:** O mais complicado foi a integração necessária com o Neon, mas após o agente gerar uma explicação e passo a passo consegui compreender.
 - **O que surpreendeu:** A capacidade de criação e estruturação do agente.
-- **O que só entendi depois (preencher na Semana 3, se aplicável):** _Reservado para preenchimento durante as tarefas práticas da Semana 3._
+- **O que só entendi depois (preencher na Semana 3, se aplicável):** Aceitar de primeira as entidades imutáveis em `domain/` (`private constructor` + `restaurar`) e o mapeamento genérico dos repositórios (`LinhaUsuario` + `RETURNING ${COLUNAS_USUARIO}`) porque os 74 testes ficaram verdes deu uma falsa sensação de domínio imediato: na Etapa 7 (Passo 3.2), ao tentar implementar manualmente uma mudança simples de nome sem o agente, travei justamente nessas convenções internas. Além disso, na Etapa 6 descobri que credenciais de branches de teste na Neon (`TEST_DATABASE_URL`) podem expirar/desatualizar entre uma semana e outra, e que em `fluxo.test.ts` o código da Semana 2 havia usado `{ digitos: ... } as never` contornando `Cpf.parse`.
 
 ---
 
@@ -165,7 +165,7 @@
 - **O que eu tive de refazer ou corrigir:** Solicitei ajustes e correção de funcionalidades durante a etapa (como a inclusão da exclusão de atividades no painel da coordenação).
 - **Onde travei / o que precisei aprender:** Percebi na prática que é mais difícil corrigir ou alterar algo quando o código não foi criado com domínio próprio de cada detalhe.
 - **O que surpreendeu:** A qualidade geral da aplicação gerada em pouco tempo.
-- **O que só entendi depois (preencher na Semana 3, se aplicável):** _Reservado para preenchimento durante as tarefas práticas da Semana 3._
+- **O que só entendi depois (preencher na Semana 3, se aplicável):** Só na comparação feita na Semana 3 entendi por que os testes da Etapa 3 não pegaram o bug da coordenação da Etapa 5 (`211aff2`): o `supertest` exercitava apenas as rotas Express e não o JS do navegador, onde `coordenacao.js` chamava `ev.currentTarget.reset()` depois de `await` (enquanto `app.js` usava a referência global `formLogin.reset()`). Também só ao auditar `auth.ts` nas Etapas 6 e 8 percebi que `autenticarPorCpfSenha` roda `Cpf.parse` inclusive no login e protege `POST /api/auth/reenviar-verificacao` com um hash `scrypt` fictício (`HASH_SENHA_FICTICIO`), impedindo enumeração de contas ou captura de links *sandbox* por terceiros sem a senha.
 
 ---
 
@@ -201,7 +201,7 @@
 - **O que eu tive de refazer ou corrigir:** Nada no código gerado; apenas conferência do PDF emitido.
 - **Onde travei / o que precisei aprender:** Não houve travamento técnico nesta etapa; a geração em memória com `PDFKit` e acentuação via fontes `.ttf` funcionou sem exigir retrabalho local.
 - **O que surpreendeu:** A capacidade de tomada de decisão do agente na composição do certificado e empacotamento das fontes.
-- **O que só entendi depois (preencher na Semana 3, se aplicável):** _Reservado para preenchimento durante as tarefas práticas da Semana 3._
+- **O que só entendi depois (preencher na Semana 3, se aplicável):** Como o PDF individual ficou pronto em 18 minutos na Etapa 4, subestimei as restrições internas do layout até precisar mudá-lo na Etapa 7: a linha de assinatura ficava travada em `altura - 140` no A4 paisagem, exigindo limitar a listagem do certificado consolidado a 5 atividades (com truncamento e redução automática de fonte) para não sobrepor o rodapé nem estourar para 2 páginas. E no teste de carga HTTP da Etapa 8 ficou visível que gerar 30 PDFs simultâneos em memória com fontes `.ttf` consome ~4x mais tempo (`4,89s`) do que 30 transações concorrentes de inscrição no banco (`1,20s`).
 
 ---
 
@@ -246,7 +246,7 @@
 - **O que eu tive de fazer manualmente / configurar na etapa:** Criação do projeto na Vercel, ajuste de branch (`nicolas`) e *Root Directory* (`app`), preenchimento das variáveis de ambiente no painel e execução do teste ponta a ponta dos 5 participantes fictícios.
 - **Onde travei / o que precisei aprender (primeira vez usando Vercel):** No uso real após publicar, comecei a encontrar problemas na aplicação que havia sido criada (validação estrita de CPF nos testes manuais, comportamento dos menus/formulários e erro de lógica assíncrona no frontend da coordenação).
 - **O que surpreendeu:** A capacidade geral do agente de diagnosticar rapidamente os problemas encontrados em produção, encontrar soluções e ajustar as funcionalidades.
-- **O que só entendi depois (preencher na Semana 3, se aplicável):** _Reservado para preenchimento durante as tarefas práticas da Semana 3._
+- **O que só entendi depois (preencher na Semana 3, se aplicável):** Ao pagar a dívida técnica na Etapa 6, percebi que comentar o cálculo de módulo 11 em `Cpf.ehValido` (`ff7d705`) na pressa do deploy atacou o sintoma errado: tanto `Cpf.calcularDigito` quanto o gerador `cpfFicticio` já estavam prontos desde a Etapa 2, e bastou um botão *"Gerar fictício"* no formulário de cadastro para destravar os testes manuais sem enfraquecer o domínio. Já na auditoria da Etapa 8 confirmei por que `EXPOR_SANDBOX_VERIFICACAO=true` não criou vazamento público na Vercel: a configuração é *fail-closed* (`false` por padrão em produção), não cria nenhuma rota de caixa de entrada e só retorna o link no ato do cadastro ou após autenticar CPF + senha, invalidando tokens anteriores.
 
 ---
 
@@ -355,7 +355,7 @@
 ## Etapa 8 — Teste de carga HTTP (30 requisições simultâneas), auditoria sandbox e consolidação da Semana 3 (Semana 3 — Parte 3)
 **Data:** 2026-12-02  
 **Hora inicial:** 20:01 (-03:00)  
-**Hora final:** _Em andamento_  
+**Hora final:** 20:11 (-03:00)  
 **Harness / Modelo / Versão:** Antigravity CLI (`agy` v1.5.22) / Gemini 4 Carbon (Medium)  
 **Ambiente local:** `node v22.22.1`, `npm 9.2.0`
 
@@ -375,4 +375,33 @@
   - Emissão simultânea de 30 PDFs em memória (`PDFKit`) podendo elevar tempo de resposta sob carga.
 
 ### DEPOIS da etapa
-_Em andamento — será preenchido ao encerrar a etapa._
+- **Hora de encerramento da etapa:** 20:11 (-03:00)
+- **Tempo real gasto:** 10min (20:01 às 20:11 — diferença de -20min em relação à previsão de 30min)
+- **Gasto com modelo:** ~65k tokens nesta etapa (`~190k acumulados na janela - ~125k até o fim da Etapa 7`) — R$ 0,00 / US$ 0,00 extras (uso dentro da cota inclusa no Antigravity CLI)
+- **Resultados medidos no teste de carga HTTP (`app/tests/integration/cargaHttp.test.ts` — servidor HTTP real + Neon Postgres com `poolMax = 5`, mesmo padrão de produção):**
+  1. **30 `POST /api/inscricoes` simultâneos disputando 10 vagas:** concluído em **`1200ms`** totais (`p50 = 733ms`, `p95 = 1126ms`, `max = 1141ms`), resultando em exatamente **`10` respostas `201 Created`**, **`20` respostas `409 Conflict`**, **`0` erros `5xx`**, zero *deadlocks* e `vagasOcupadas = 10` / `vagasDisponiveis = 0`;
+  2. **30 downloads HTTP simultâneos de certificados em PDF (`15` individuais + `15` consolidados):** concluído em **`4890ms`** na execução isolada (`p50 = 2870ms`, `p95 = 4880ms`, `max = 4880ms`; e `7410ms` sob concorrência com toda a suíte paralela do Vitest), com **`30/30` respostas `200 OK`**, **`0` erros `5xx`**, todos os buffers iniciando com `%PDF-` válido e zero exposição de CPF ou e-mail.
+- **Conclusões da auditoria de segurança e do modo *sandbox* (`app/tests/http/auditoriaSandbox.test.ts`):**
+  - Em `loadConfig` (`env.ts`) e `createApp` (`app.ts`), `EXPOR_SANDBOX_VERIFICACAO` opera em modo *fail-closed* (`false` por padrão em `NODE_ENV=production`), nunca expondo `sandboxVerificacao` nem URLs/tokens se a flag não for habilitada explicitamente;
+  - Mesmo quando `EXPOR_SANDBOX_VERIFICACAO=true` (usado na Vercel para demonstração com dados 100% fictícios), **não existe nenhuma rota pública de listagem** (`/api/sandbox`, `/api/emails`, etc. respondem `404`), `SandboxEnviadorEmail` não grava nada em disco nem no console (`stdout`/`stderr`), e `POST /api/auth/reenviar-verificacao` exige autenticação prévia por CPF + senha (bloqueando terceiros com `401`), invalida tokens anteriores não utilizados, garante uso único e deixa de emitir tokens assim que `emailVerificado === true`.
+- **O que o agente fez e eu aceitei direto:** Inspeção dos módulos de *sandbox*/*pool*, criação das suítes `auditoriaSandbox.test.ts` e `cargaHttp.test.ts` (`16/16` arquivos e `113/113` testes aprovados), preenchimento dos 5 campos `"O que só entendi depois"` (Etapas 1 a 5) e consolidação das métricas da Semana 3.
+- **O que eu tive de refazer ou corrigir:** Nada no código da aplicação (a auditoria confirmou que a implementação da Semana 2 já estava protegida contra captura de tokens por terceiros e contra *overbooking* HTTP com `poolMax = 5`); apenas revisão dos números e aprendizados registrados.
+- **Onde travei / o que precisei aprender:** Na primeira chamada avulsa via `npx --prefix app vitest run`, o teste de carga foi pulado (`skipped`) porque o comando rodou fora do diretório `app/` sem carregar `app/vitest.config.ts` e o `.env`; rodando a partir de `app/` (`npm test`), a conexão com a Neon funcionou de primeira.
+- **O que surpreendeu:** Mesmo mantendo `poolMax = 5` (limite conservador para *serverless*), o sistema absorveu 30 requisições HTTP simultâneas contra o banco remoto na Neon em `1,2s` sem nenhum `5xx`, confirmando também a previsão feita no `ANTES` de que a geração simultânea de 30 PDFs em memória seria ~4x mais custosa em tempo (`4,89s`) do que as transações SQL puras.
+
+---
+
+## Fechamento da Semana 3 — Consolidado (Passo 3.4)
+**Data:** 2026-12-02
+
+| Etapa (Semana 3) | Previsão | Tempo real | Diferença | Gasto de tokens | Custo extra |
+| --- | --- | --- | --- | --- | --- |
+| Etapa 6 — Reativação do CPF (módulo 11) e gerador fictício | 1h00min | 27min | -33min | 152k | R$ 0,00 / US$ 0,00 |
+| Etapa 7 — Correção de nome e certificado consolidado | 1h00min | 38min | -22min | 259k | R$ 0,00 / US$ 0,00 |
+| Etapa 8 — Carga HTTP (30 reqs), auditoria sandbox e síntese | 30min | 10min | -20min | 65k | R$ 0,00 / US$ 0,00 |
+| **Total da Semana 3** | **2h30min** | **1h15min** | **-1h15min** | **476k** | **R$ 0,00 / US$ 0,00** |
+
+- **Acumulado geral do projeto (Semana 1 + Semana 2 + Semana 3 / Etapas 1 a 8):**
+  - **Tempo total registrado:** `6h42min` reais (`38min` na Semana 1 + `4h49min` na Semana 2 + `1h15min` na Semana 3) frente a `9h45min`–`10h00min` previstos;
+  - **Suíte final de testes:** `16/16` arquivos e `113/113` testes automatizados aprovados (unitários, HTTP/auditoria e integração/carga real no PostgreSQL da Neon);
+  - **Tokens e custo acumulado:** `1114.7k tokens` + limite da cota do Claude Opus 5.5 na Etapa 2 — **R$ 0,00 / US$ 0,00 extras** (100% dentro da cota inclusa no Antigravity CLI).
