@@ -39,7 +39,14 @@
         <form id="form-login">
           <label>
             CPF (fictício)
-            <input name="cpf" type="text" inputmode="numeric" placeholder="000.000.000-00" required />
+            <input
+              name="cpf"
+              type="text"
+              inputmode="numeric"
+              placeholder="000.000.000-00"
+              maxlength="14"
+              required
+            />
           </label>
           <label>
             Senha
@@ -66,6 +73,7 @@
                 type="text"
                 inputmode="numeric"
                 placeholder="000.000.000-00"
+                maxlength="14"
                 required
               />
               <button
@@ -104,7 +112,14 @@
             <p class="meta">Precisa gerar um novo token de verificação? Confirme seu CPF e senha:</p>
             <label>
               CPF (fictício)
-              <input name="cpf" type="text" inputmode="numeric" required />
+              <input
+                name="cpf"
+                type="text"
+                inputmode="numeric"
+                placeholder="000.000.000-00"
+                maxlength="14"
+                required
+              />
             </label>
             <label>
               Senha

@@ -1,3 +1,5 @@
+import { configurarCampoCpf } from './cpfInput.js';
+
 const elMsg = document.getElementById('coord-msg');
 const elLoginCard = document.getElementById('coord-login-card');
 const elAvisoPapel = document.getElementById('coord-aviso-papel');
@@ -225,6 +227,10 @@ async function inicializar() {
       mostrarMsg(erro.message, 'erro');
     }
   }
+}
+
+for (const campoCpf of document.querySelectorAll('input[name="cpf"]')) {
+  configurarCampoCpf(campoCpf);
 }
 
 document.getElementById('form-coord-login').addEventListener('submit', async (ev) => {

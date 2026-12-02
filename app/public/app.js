@@ -1,3 +1,5 @@
+import { configurarCampoCpf, formatarDigitosCpf } from './cpfInput.js';
+
 const estado = {
   usuario: null,
   atividades: [],
@@ -45,8 +47,11 @@ function gerarCpfFicticioFormatado() {
 
   const dv1 = calcularDigitoCpf(base9);
   const dv2 = calcularDigitoCpf(base9 + dv1);
-  const digitos = `${base9}${dv1}${dv2}`;
-  return digitos.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4');
+  return formatarDigitosCpf(`${base9}${dv1}${dv2}`);
+}
+
+for (const campoCpf of document.querySelectorAll('input[name="cpf"]')) {
+  configurarCampoCpf(campoCpf);
 }
 
 function mostrarMensagem(texto, tipo = 'ok') {

@@ -5,6 +5,7 @@
 *.pem
 *.key
 *.secret
+usuarios.md
 
 # Bancos de dados locais e arquivos temporários de execução
 *.sqlite
